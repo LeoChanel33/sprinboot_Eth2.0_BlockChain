@@ -1,0 +1,126 @@
+{
+  "model": "bge-m3:latest",
+  "digest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+  "queries": {
+    "Leo 的專案有哪些？": {"vector": [0, 1, 1]},
+    "Tim 的專案有哪些？": {"vector": [0, -1, 1]},
+    "Leo 工程師的電話是什麼？": {"vector": [0, 0, 1]},
+    "Tim 工程師的電話是什麼？": {"vector": [0, 0, 1]},
+    "Leo 工程師的專長是什麼？": {"vector": [0, 1, 1]},
+    "Tim 工程師的專長是什麼？": {"vector": [0, -1, 1]},
+    "gas used 是什麼？": {"vector": [1, 0, 0]},
+    "區塊鏈系統由誰主導開發？": {"vector": [0, 0, 1]},
+    "我想知道所有開發人員資料": {"vector": [0, 0, 1]},
+    "Gas limit 和 gas used 有何差別？": {"vector": [1, 0, 0]},
+    "驗證者是什麼？": {"vector": [1, 0, 0]},
+    "RAG找不到資料": {"vector": [0, 0, 1]},
+    "RAG上游錯誤": {"httpStatus": 500, "error": "modeled embedding failure"},
+    "RAG維度錯誤": {"vector": [1, 0]},
+    "RAG非數字": {"vector": ["invalid", 0, 0]},
+    "RAG零向量": {"vector": [0, 0, 0]},
+    "RAG超時": {"delayMs": 1000, "vector": [1, 0, 0]},
+    "RAG整理錯誤": {"vector": [1, 0, 0]},
+    "RAG整理格式錯誤": {"vector": [1, 0, 0]},
+    "RAG整理引用錯誤": {"vector": [1, 0, 0]},
+    "RAG整理超時": {"vector": [1, 0, 0]},
+    "RAG整理資料不足": {"vector": [1, 0, 0]},
+    "那個Gas用量跟上限有啥不同": {"vector": [0, 0, 1]},
+    "RAG改寫後無資料": {"vector": [0, 0, 1]},
+    "RAG仍無資料": {"vector": [0, 0, 1]},
+    "RAG改寫錯誤": {"vector": [0, 0, 1]},
+    "那個Gas上限系甚麼": {"vector": [1, 0, 0]},
+    "介紹 Leo 工程師": {"vector": [0, 1, 1]},
+    "介紹 Tim 工程師": {"vector": [0, -1, 1]},
+    "Leo 工程師的住址是什麼？": {"vector": [0, 1, 1]},
+    "Tim 工程師的住址是什麼？": {"vector": [0, -1, 1]},
+    "介紹 Leo 和 Tim": {"vector": [0, 0, 1]}
+  },
+  "people": [
+    {"id":101,"name":"Leo 測試工程師","sourceKey":"person-leo","content":"Leo 的專長是全端開發，測試住址是示範甲路 1 號。","vector":[0,1,1]},
+    {"id":102,"name":"Tim 測試工程師","sourceKey":"person-tim","content":"Tim 的專長是系統維運，測試住址是示範乙路 2 號。","vector":[0,-1,1]}
+  ],
+  "directory": {
+    "id": 103,
+    "sourceKey": "developer-directory",
+    "title": "開發人員資料",
+    "content": "# 開發人員資料\n\n| 姓名 | 電話 | Mail | 職位 | 地址 |\n| --- | --- | --- | --- | --- |\n| Leo | 00123 | leo@example.test | 工程師 | 示範甲路333號 |\n| Tim | 00456 | tim@example.test | 工程師 | 示範乙路333 |"
+  },
+  "ownership": {
+    "id": 104,
+    "sourceKey": "project-ownership",
+    "title": "系統開發與分工",
+    "content": "本系統由 Leo 主導開發與部署；這是該系統的分工，與其他人員的專案不同。"
+  },
+  "resolutions": {
+    "那Tim呢": {"result":{"searchQuery":"Tim 的專案有哪些？","referents":["Tim"]}},
+    "那它的實際消耗呢": {"requiresTopic":"Gas limit 和 gas used 有何差別？","result":{"searchQuery":"gas used 是什麼？","referents":[]}},
+    "他的電話": {"result":{"searchQuery":"","referents":[]},"focusCases":[
+      {"when":"Leo","result":{"searchQuery":"Leo 工程師的電話是什麼？","referents":["Leo"]}},
+      {"when":"Tim","result":{"searchQuery":"Tim 工程師的電話是什麼？","referents":["Tim"]}}
+    ]},
+    "他的專長": {"result":{"searchQuery":"","referents":[]},"focusCases":[
+      {"when":"Leo","result":{"searchQuery":"Leo 工程師的專長是什麼？","referents":["Leo"]}},
+      {"when":"Tim","result":{"searchQuery":"Tim 工程師的專長是什麼？","referents":["Tim"]}}
+    ]},
+    "那現在這區塊鏈系統是由誰主導凱發的": {"result":{"searchQuery":"區塊鏈系統由誰主導開發？","referents":["Leo"]}},
+    "塊鏈系統是由誰主導開發的": {"result":{"searchQuery":"區塊鏈系統由誰主導開發？","referents":["Leo"]}},
+    "Gas limit 和 gas used 有甚麼差別": {"result":{"searchQuery":"Gas limit 和 gas used 有何差別？","referents":[]}},
+    "前處理錯誤": {"httpStatus":503,"result":{}},
+    "前處理格式錯誤": {"raw":"not-json"},
+    "他的住址是什麼？": {"result":{"searchQuery":"","referents":[]},"focusCases":[
+      {"when":"Tim","result":{"searchQuery":"Tim 工程師的住址是什麼？","referents":["Tim"]}},
+      {"when":"Leo","result":{"searchQuery":"Leo 工程師的住址是什麼？","referents":["Leo"]}}
+    ]}
+  },
+  "focusUpdates": {
+    "介紹 Leo 工程師": {"result":{"action":"replace","people":["Leo"]}},
+    "介紹 Tim 工程師": {"result":{"action":"replace","people":["Tim"]}},
+    "介紹 Leo 和 Tim": {"result":{"action":"replace","people":["Leo","Tim"]}},
+    "我想知道所有開發人員資料": {"result":{"action":"replace","people":["Leo","Tim"]}},
+    "Leo 的專案有哪些？": {"result":{"action":"replace","people":["Leo"]}},
+    "Tim 的專案有哪些？": {"result":{"action":"replace","people":["Tim"]}},
+    "那Tim呢": {"result":{"action":"replace","people":["Tim"]}},
+    "那現在這區塊鏈系統是由誰主導凱發的": {"result":{"action":"replace","people":["Leo"]}},
+    "塊鏈系統是由誰主導開發的": {"result":{"action":"replace","people":["Leo"]}}
+  },
+  "rewrites": {
+    "驗證者是什麼？": {"result": {"searchQuery": "驗證者是什麼？"}},
+    "RAG整理資料不足": {"result": {"searchQuery": "RAG整理資料不足"}},
+    "那個Gas上限系甚麼": {"result": {"searchQuery": "Gas limit 和 gas used 有何差別？"}},
+    "Gas limit 和 gas used 有何差別？": {"result": {"searchQuery": "Gas limit 和 gas used 有何差別？"}},
+    "那個Gas用量跟上限有啥不同": {"result": {"searchQuery": "Gas limit 和 gas used 有何差別？"}},
+    "RAG找不到資料": {"result": {"searchQuery": "RAG找不到資料"}},
+    "RAG改寫後無資料": {"result": {"searchQuery": "RAG仍無資料"}},
+    "RAG改寫錯誤": {"httpStatus": 503, "result": {}}
+  },
+  "answers": {
+    "Leo 的專案有哪些？": {"result":{"answerable":true,"answer":"Leo 的專案是全端開發。[1]","citations":[1]}},
+    "Tim 的專案有哪些？": {"result":{"answerable":true,"answer":"Tim 的專案是系統維運。[1]","citations":[1]}},
+    "那Tim呢": {"result":{"answerable":true,"answer":"Tim 的專案是系統維運。[1]","citations":[1]}},
+    "那它的實際消耗呢": {"result":{"answerable":true,"answer":"gas used 是實際消耗量。[1]","citations":[1]}},
+    "他的專長": {"result":{"answerable":false,"answer":"請確認人物。","citations":[]},"byInterpretation":{
+      "Leo 工程師的專長是什麼？":{"answerable":true,"answer":"Leo 的專長是全端開發。[1]","citations":[1]},
+      "Tim 工程師的專長是什麼？":{"answerable":true,"answer":"Tim 的專長是系統維運。[1]","citations":[1]}
+    }},
+    "那現在這區塊鏈系統是由誰主導凱發的": {"result":{"answerable":true,"answer":"本系統由 Leo 主導開發與部署。[1]","citations":[1]}},
+    "塊鏈系統是由誰主導開發的": {"result":{"answerable":true,"answer":"本系統由 Leo 主導開發與部署。[1]","citations":[1]}},
+    "我想知道所有開發人員資料": {"result":{"answerable":true,"answer":"Leo 是唯一開發者。[1]","citations":[1]}},
+    "Gas limit 和 gas used 有甚麼差別": {"result":{"answerable":true,"answer":"Gas limit 是交易預算的上限，gas used 是實際消耗量。[1]","citations":[1]}},
+    "介紹 Leo 工程師": {"result":{"answerable":true,"answer":"Leo 工程師的專長是全端開發。[1]","citations":[1]}},
+    "介紹 Tim 工程師": {"result":{"answerable":true,"answer":"Tim 工程師的專長是系統維運。[1]","citations":[1]}},
+    "介紹 Leo 和 Tim": {"result":{"answerable":true,"answer":"Leo 和 Tim 都是工程師。[1][2]","citations":[1,2]}},
+    "他的住址是什麼？": {"result":{"answerable":false,"answer":"請確認人物。","citations":[]},"byInterpretation":{
+      "Leo 工程師的住址是什麼？":{"answerable":true,"answer":"Leo 的測試住址是示範甲路 1 號。[1]","citations":[1]},
+      "Tim 工程師的住址是什麼？":{"answerable":true,"answer":"Tim 的測試住址是示範乙路 2 號。[1]","citations":[1]}
+    }},
+    "那個Gas上限系甚麼": {"result": {"answerable": false, "answer": "問句不清楚。", "citations": []}, "afterRewrite": {"answerable": true, "answer": "Gas limit 是交易設定的上限。[1]", "citations": [1]}},
+    "那個Gas用量跟上限有啥不同": {"result": {"answerable": true, "answer": "Gas limit 是交易預算的上限，gas used 是實際消耗量。[1]", "citations": [1]}},
+    "Gas limit 和 gas used 有何差別？": {"result": {"answerable": true, "answer": "Gas limit 是交易預算的上限，gas used 是實際消耗量；兩者分別代表預算與實際使用情況。[1]", "citations": [1]}},
+    "驗證者是什麼？": {"result": {"answerable": false, "answer": "資料不足。", "citations": []}},
+    "RAG整理錯誤": {"httpStatus": 503, "result": {}},
+    "RAG整理格式錯誤": {"raw": "not-json"},
+    "RAG整理引用錯誤": {"result": {"answerable": true, "answer": "錯誤來源。[9]", "citations": [9]}},
+    "RAG整理超時": {"delayMs": 1000, "result": {"answerable": true, "answer": "延遲回答。[1]", "citations": [1]}},
+    "RAG整理資料不足": {"result": {"answerable": false, "answer": "資料不足。", "citations": []}}
+  }
+}

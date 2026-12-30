@@ -1,6 +1,15 @@
 package com.example.demo.eth20.controller;
 
+import com.example.demo.common.CommonFunctions;
+import com.example.demo.common.response.ResponseCode;
+import com.example.demo.common.response.ResponseScenario;
+import org.springframework.beans.factory.annotation.Autowired;
+
 import com.example.demo.eth20.service.api.AdminApiService;
+import com.example.demo.eth20.service.jpa.EthClientService;
+import com.example.demo.eth20.dto.PendingClientView;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 import lombok.RequiredArgsConstructor;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -17,8 +26,42 @@ import java.util.*;
 @RequestMapping("eth/admin/api")
 @Tag(name = "ETH 系統管理介面", description = "供管理員進行節點認證、權限審核與參數調優")
 public class Admin_APIController {
+    @Autowired
+    private CommonFunctions commonFunctions;
+
 
     private final AdminApiService adminService;
+    private final EthClientService ethClients;
+    private final com.example.demo.auth.AdminAuthorizationService adminAuthorization;
+
+    @Operation(summary = "驗證管理員帳號密碼並建立15分鐘登入憑證")
+    @PostMapping("/auth/login")
+    @ResponseScenario(ResponseCode.ADMIN_AUTHENTICATED)
+    public com.example.demo.auth.AdminAuthorizationService.Session adminLogin(
+            @RequestBody com.example.demo.auth.AdminAuthorizationService.Login request) {
+        return adminAuthorization.login(request);
+    }
+
+    @GetMapping("/auth/session")
+    @ResponseScenario(ResponseCode.ADMIN_AUTHENTICATED)
+    public com.example.demo.auth.AdminAuthorizationService.Identity adminSession(
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        return adminAuthorization.session(authorization);
+    }
+
+    @PostMapping("/auth/logout")
+    public Object adminLogout(@RequestHeader(value = "Authorization", required = false) String authorization) {
+        adminAuthorization.logout(authorization);
+        return null;
+    }
+
+    @Operation(summary = "查詢全部待審核客戶帳號", description = "僅帶出 eth_client.certification=0，依 create_date 由舊到新、同日依 id 排序，無日期的舊資料置後。省略 date 查全部；date 使用 yyyy-MM-dd 篩選單日。無資料回空陣列。")
+    @GetMapping("/clients/pending")
+    @ResponseScenario(ResponseCode.CLIENT_PENDING_LISTED)
+    public List<PendingClientView> pendingClients(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return ethClients.listPending(date).stream().map(PendingClientView::from).toList();
+    }
 
     @Operation(summary = "查詢節點帳戶 ETH 餘額", description = "未指定 nodeId 時查全部節點；可指定 address，否則查 eth_accounts 公開帳戶")
     @GetMapping("/node/balance")
@@ -58,6 +101,13 @@ public class Admin_APIController {
         return adminService.checkNodeStatus(nodeId);
     }
 
+    @Operation(summary = "呼叫 Admin 合約 test()", description = "透過 contract_api 對已部署的 Admin.sol 做 eth_call，回傳 test 字串；省略 nodeId 時使用 ethereum.default-node")
+    @GetMapping("/contract/admin/test")
+    @ResponseScenario(ResponseCode.CONTRACT_QUERIED)
+    public Map<String, Object> contractTest(@RequestParam(required = false) String nodeId) {
+        return adminService.contractTest(nodeId);
+    }
+
     // 2. 提款權限審核 (Withdrawal Approval)
     @Operation(summary = "2. 大額提款權限審核", description = "針對超過閾值的 ETH 提款請求進行二次人工審核")
     @PostMapping("/audit/approve")
@@ -75,6 +125,7 @@ public class Admin_APIController {
     // 4. 手續費與 Gas 策略調整 (Gas Strategy)
     @Operation(summary = "4. Gas 策略動態調整", description = "調整系統內部預設的 Gas Price 倍率以確保交易快速上鏈")
     @PostMapping("/config/gas-multiplier")
+    @ResponseScenario(ResponseCode.ADMIN_CONFIG_UPDATED)
     public Map<String, Object> updateGasMultiplier(@RequestBody Map<String, Double> config) {
         return adminService.updateGasMultiplier(config);
     }

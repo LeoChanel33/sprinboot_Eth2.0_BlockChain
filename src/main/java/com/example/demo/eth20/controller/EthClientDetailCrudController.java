@@ -1,5 +1,8 @@
 package com.example.demo.eth20.controller;
 
+import com.example.demo.common.CommonFunctions;
+import org.springframework.beans.factory.annotation.Autowired;
+
 import com.example.demo.eth20.entity.EthClientDetail;
 import com.example.demo.eth20.service.jpa.EthClientDetailService;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +15,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/api/eth/client-details")
 @Tag(name = "eth_client_detail CRUD")
 public class EthClientDetailCrudController {
+    @Autowired
+    private CommonFunctions commonFunctions;
+
     private final EthClientDetailService service;
     @GetMapping public Page<EthClientDetail> list(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         return service.list(page, size);
@@ -20,6 +26,6 @@ public class EthClientDetailCrudController {
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
     public EthClientDetail create(@RequestBody EthClientDetail body) { return service.create(body); }
     @PutMapping("/{id}") public EthClientDetail update(@PathVariable String id, @RequestBody EthClientDetail body) { return service.update(id, body); }
-    @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable String id) { service.delete(id); }
+    @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.OK)
+    public Object delete(@PathVariable String id) { service.delete(id); return null; }
 }

@@ -1,9 +1,16 @@
 package com.example.demo.eth20.service.api;
 
+import com.example.demo.common.CommonFunctions;
+import com.example.demo.common.response.BusinessException;
+import com.example.demo.common.response.ResponseCode;
+import org.springframework.beans.factory.annotation.Autowired;
+
 import java.util.*;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
+import com.example.demo.eth20.contract_api.AdminContractApi;
+import com.example.demo.eth20.node.EthNodeInfoRegistry;
 import com.example.demo.eth20.node.EthereumNodeRegistry;
 import org.springframework.web.client.RestClientException;
 
@@ -11,10 +18,29 @@ import org.springframework.web.client.RestClientException;
 @Service
 @RequiredArgsConstructor
 public class AdminApiService {
+    @Autowired
+    private CommonFunctions commonFunctions;
+
     private final Logger log;
     private final EthereumNodeRegistry nodes;
+    private final EthNodeInfoRegistry nodeInfos;
+    private final AdminContractApi adminContract;
 
     public enum NodeQuery { BALANCE, SYNC, IDENTITY, VALIDATORS, PEERS }
+
+    /** Calls Admin.test() on the deployed contract through the contract_api component. */
+    public Map<String, Object> contractTest(String nodeId) {
+        try {
+            return adminContract.test(nodeId);
+        } catch (RestClientException | IllegalStateException ex) {
+            throw new BusinessException(ResponseCode.CONTRACT_CALL_FAILED);
+        }
+    }
+
+    /** Static topology of a node from node_info/eth-nodes.json (no RPC call). */
+    public EthNodeInfoRegistry.NodeInfo nodeInfo(String nodeId) {
+        return nodeInfos.find(nodeId).orElseThrow(() -> new IllegalArgumentException("Unknown node info: " + nodeId));
+    }
 
     public Map<String, Object> queryNodes(String nodeId, NodeQuery query, String filter) {
         // Validate request input before handling individual upstream failures.

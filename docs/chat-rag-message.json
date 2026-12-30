@@ -1,0 +1,6 @@
+{
+  "type": "chat",
+  "id": "rag-question-1",
+  "businessType": "其他業務",
+  "message": "Gas limit 和 gas used 有何差別？"
+}

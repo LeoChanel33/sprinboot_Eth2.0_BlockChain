@@ -1,5 +1,8 @@
 package com.example.demo.config;
 
+import com.example.demo.common.CommonFunctions;
+import org.springframework.beans.factory.annotation.Autowired;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -20,6 +23,9 @@ import org.springframework.kafka.core.ProducerFactory;
 
 @Configuration
 public class KafkaConfig {
+    @Autowired
+    private CommonFunctions commonFunctions;
+
 
     @Value("${spring.kafka.listener.auto-startup:true}")
     private boolean listenerAutoStartup;

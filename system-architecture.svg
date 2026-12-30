@@ -1,0 +1,239 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3600" height="2820" viewBox="0 0 3600 2820" role="img" aria-labelledby="title desc">
+<title id="title">ETH 2.0 平台完整系統架構</title><desc id="desc">依現有 Nuxt 與 Spring Boot 原始碼繪製，包含前端、REST、聊天、Agent、RAG、資料儲存與兩個私有 PoS 節點。</desc>
+<defs>
+<marker id="end-788da6" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L9,4 L0,8" fill="none" stroke="#788da6" stroke-width="2"/></marker>
+<marker id="start-788da6" markerWidth="10" markerHeight="10" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M9,0 L0,4 L9,8" fill="none" stroke="#788da6" stroke-width="2"/></marker>
+<marker id="end-2563a6" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L9,4 L0,8" fill="none" stroke="#2563a6" stroke-width="2"/></marker>
+<marker id="start-2563a6" markerWidth="10" markerHeight="10" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M9,0 L0,4 L9,8" fill="none" stroke="#2563a6" stroke-width="2"/></marker>
+<marker id="end-087f82" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L9,4 L0,8" fill="none" stroke="#087f82" stroke-width="2"/></marker>
+<marker id="start-087f82" markerWidth="10" markerHeight="10" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M9,0 L0,4 L9,8" fill="none" stroke="#087f82" stroke-width="2"/></marker>
+<marker id="end-7755ae" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L9,4 L0,8" fill="none" stroke="#7755ae" stroke-width="2"/></marker>
+<marker id="start-7755ae" markerWidth="10" markerHeight="10" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M9,0 L0,4 L9,8" fill="none" stroke="#7755ae" stroke-width="2"/></marker>
+<marker id="end-aa6823" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L9,4 L0,8" fill="none" stroke="#aa6823" stroke-width="2"/></marker>
+<marker id="start-aa6823" markerWidth="10" markerHeight="10" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M9,0 L0,4 L9,8" fill="none" stroke="#aa6823" stroke-width="2"/></marker>
+</defs><g font-family="Microsoft JhengHei, Noto Sans TC, sans-serif">
+<rect x="0" y="0" width="3600" height="2820" rx="0" fill="#f5f8fc" stroke="none" stroke-width="2"/>
+<rect x="65" y="64" width="3470" height="188" rx="28" fill="#132b47" stroke="none" stroke-width="2"/>
+<text x="108" y="133" font-size="51" fill="#ffffff" font-weight="700" text-anchor="start">ETH 2.0 平台｜完整系統架構</text>
+<text x="110" y="197" font-size="29" fill="#ccddf0" font-weight="400" text-anchor="start">Nuxt / Vue  →  Spring Boot  →  AI · RAG · MySQL · Redis · Private PoS</text>
+<text x="3490" y="126" font-size="25" fill="#ccddf0" font-weight="600" text-anchor="end">原始碼與設定快照</text>
+<text x="3490" y="176" font-size="23" fill="#ccddf0" font-weight="400" text-anchor="end">2026-12-21  ·  3600 × 2820</text>
+<rect x="65" y="280" width="810" height="2035" rx="22" fill="#edf4fc" stroke="#cedef1" stroke-width="2"/>
+<rect x="960" y="280" width="1695" height="2035" rx="22" fill="#f0f7f7" stroke="#c5dfe0" stroke-width="2"/>
+<rect x="2740" y="280" width="795" height="2035" rx="22" fill="#f5f0fc" stroke="#ded1ee" stroke-width="2"/>
+<text x="95" y="337" font-size="33" fill="#2563a6" font-weight="700" text-anchor="start">01  前端與瀏覽器</text>
+<text x="990" y="337" font-size="33" fill="#087f82" font-weight="700" text-anchor="start">02  Spring Boot 應用程式  :8080</text>
+<text x="2770" y="337" font-size="33" fill="#7755ae" font-weight="700" text-anchor="start">03  基礎設施與鏈網路</text>
+<path d="M 850 516 L 915 516 L 915 391 L 1815 391 L 1815 516 L 1860 516" fill="none" stroke="#087f82" stroke-width="3" stroke-linejoin="round" marker-end="url(#end-087f82)"/>
+<rect x="1090" y="354" width="476" height="36" rx="6" fill="#f5f8fc" stroke="none" stroke-width="2"/>
+<text x="1100" y="380" font-size="22" fill="#087f82" font-weight="600" text-anchor="start">WebSocket  ws://localhost:8080/ws/chat</text>
+<path d="M 470 780 L 470 690" fill="none" stroke="#2563a6" stroke-width="3" stroke-linejoin="round" marker-end="url(#end-2563a6)"/>
+<rect x="210" y="718" width="260" height="36" rx="6" fill="#f5f8fc" stroke="none" stroke-width="2"/>
+<text x="220" y="744" font-size="22" fill="#2563a6" font-weight="600" text-anchor="start">app.vue / ClientOnly</text>
+<path d="M 470 1040 L 470 1150" fill="none" stroke="#2563a6" stroke-width="3" stroke-linejoin="round" marker-end="url(#end-2563a6)"/>
+<rect x="210" y="1076" width="284" height="36" rx="6" fill="#f5f8fc" stroke="none" stroke-width="2"/>
+<text x="220" y="1102" font-size="22" fill="#2563a6" font-weight="600" text-anchor="start">useApiGateway / $fetch</text>
+<path d="M 470 1390 L 470 1520" fill="none" stroke="#2563a6" stroke-width="3" stroke-linejoin="round" marker-end="url(#end-2563a6)"/>
+<rect x="185" y="1451" width="306" height="36" rx="6" fill="#f5f8fc" stroke="none" stroke-width="2"/>
+<text x="195" y="1477" font-size="22" fill="#2563a6" font-weight="600" text-anchor="start">預設 apiBase = /api/demo</text>
+<path d="M 1365 690 L 1365 780" fill="none" stroke="#087f82" stroke-width="3" stroke-linejoin="round" marker-end="url(#end-087f82)"/>
+<rect x="1155" y="718" width="184" height="36" rx="6" fill="#f5f8fc" stroke="none" stroke-width="2"/>
+<text x="1165" y="744" font-size="22" fill="#087f82" font-weight="600" text-anchor="start">DTO / 參數驗證</text>
+<path d="M 1365 1040 L 1365 1150" fill="none" stroke="#087f82" stroke-width="3" stroke-linejoin="round" marker-end="url(#end-087f82)"/>
+<rect x="1160" y="1078" width="188" height="36" rx="6" fill="#f5f8fc" stroke="none" stroke-width="2"/>
+<text x="1170" y="1104" font-size="22" fill="#087f82" font-weight="600" text-anchor="start">@Transactional</text>
+<path d="M 1740 910 L 1780 910 L 1780 1600 L 1740 1600" fill="none" stroke="#087f82" stroke-width="3" stroke-linejoin="round" marker-end="url(#end-087f82)"/>
+<path d="M 1740 1305 L 1765 1305 L 1765 1440 L 3135 1440 L 3135 1420" fill="none" stroke="#087f82" stroke-width="3" stroke-linejoin="round" marker-end="url(#end-087f82)"/>
+<rect x="1910" y="1406" width="307" height="36" rx="6" fill="#f5f8fc" stroke="none" stroke-width="2"/>
+<text x="1920" y="1432" font-size="22" fill="#087f82" font-weight="600" text-anchor="start">JPA / Hibernate → MySQL</text>
+<path d="M 2250 690 L 2250 780" fill="none" stroke="#087f82" stroke-width="3" stroke-linejoin="round" marker-end="url(#end-087f82)"/>
+<rect x="2035" y="718" width="181" height="36" rx="6" fill="#f5f8fc" stroke="none" stroke-width="2"/>
+<text x="2045" y="744" font-size="22" fill="#087f82" font-weight="600" text-anchor="start">歷史與對話焦點</text>
+<path d="M 2640 566 L 2760 566" fill="none" stroke="#7755ae" stroke-width="3" stroke-linejoin="round" marker-start="url(#start-7755ae)" marker-end="url(#end-7755ae)"/>
+<path d="M 2640 925 L 2760 925" fill="none" stroke="#7755ae" stroke-width="3" stroke-linejoin="round" marker-start="url(#start-7755ae)" marker-end="url(#end-7755ae)"/>
+<path d="M 2640 640 L 2675 640 L 2675 1230 L 2640 1230" fill="none" stroke="#087f82" stroke-width="3" stroke-linejoin="round" marker-end="url(#end-087f82)"/>
+<path d="M 2250 1390 L 2250 1520" fill="none" stroke="#087f82" stroke-width="3" stroke-linejoin="round" marker-end="url(#end-087f82)"/>
+<rect x="2255" y="1463" width="184" height="36" rx="6" fill="#f5f8fc" stroke="none" stroke-width="2"/>
+<text x="2265" y="1489" font-size="22" fill="#087f82" font-weight="600" text-anchor="start">其他業務 / RAG</text>
+<path d="M 2640 1715 L 2705 1715 L 2705 665 L 2760 665" fill="none" stroke="#7755ae" stroke-width="3" stroke-linejoin="round" marker-end="url(#end-7755ae)"/>
+<path d="M 2640 1290 L 2705 1290" fill="none" stroke="#7755ae" stroke-width="3" stroke-linejoin="round" marker-end="url(#end-7755ae)"/>
+<path d="M 2640 1660 L 2685 1660 L 2685 1330 L 2760 1330" fill="none" stroke="#7755ae" stroke-width="3" stroke-linejoin="round" marker-end="url(#end-7755ae)"/>
+<path d="M 2640 1000 L 2665 1000 L 2665 1175 L 2760 1175" fill="none" stroke="#7755ae" stroke-width="3" stroke-linejoin="round" marker-end="url(#end-7755ae)"/>
+<path d="M 1740 1740 L 1780 1740 L 1780 1898 L 2760 1898" fill="none" stroke="#087f82" stroke-width="3" stroke-linejoin="round" marker-end="url(#end-087f82)"/>
+<rect x="1930" y="1864" width="344" height="36" rx="6" fill="#f5f8fc" stroke="none" stroke-width="2"/>
+<text x="1940" y="1890" font-size="22" fill="#087f82" font-weight="600" text-anchor="start">HTTP JSON-RPC / Beacon REST</text>
+<rect x="90" y="440" width="760" height="250" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 112 442 H 828" stroke="#2563a6" stroke-width="5"/>
+<text x="118" y="492" font-size="30" fill="#2563a6" font-weight="700" text-anchor="start">LlmChat.vue</text>
+<text x="824" y="489" font-size="20" fill="#50647d" font-weight="600" text-anchor="end">即時通訊</text>
+<text x="118" y="541" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">登入後顯示聊天室；直接連 Java WebSocket</text>
+<text x="118" y="582" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">串流回覆、API 詢問與「其他業務」RAG</text>
+<text x="118" y="623" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">歷史列表／新對話／切換／搜尋／登出保存</text>
+<rect x="90" y="780" width="760" height="260" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 112 782 H 828" stroke="#2563a6" stroke-width="5"/>
+<text x="118" y="832" font-size="30" fill="#2563a6" font-weight="700" text-anchor="start">Nuxt 4.2.1 / Vue 3.5</text>
+<text x="824" y="829" font-size="20" fill="#50647d" font-weight="600" text-anchor="end">畫面 / 狀態</text>
+<text x="118" y="881" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">app.vue → NuxtPage；開發服務 :3000</text>
+<text x="118" y="922" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">/blockMain · /blockAccountMain · /blockAdmin</text>
+<text x="118" y="963" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">Pinia wallet：錢包、帳戶與登出狀態</text>
+<text x="118" y="1004" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">Three.js / CSS：3D 場景與互動介面</text>
+<rect x="90" y="1150" width="760" height="240" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 112 1152 H 828" stroke="#2563a6" stroke-width="5"/>
+<text x="118" y="1202" font-size="30" fill="#2563a6" font-weight="700" text-anchor="start">前端 API Gateway</text>
+<text x="118" y="1251" font-size="25" fill="#50647d" font-weight="400" text-anchor="start">apiGateway plugin → useApiGateway</text>
+<text x="118" y="1292" font-size="25" fill="#50647d" font-weight="400" text-anchor="start">ApiGateway → User / Block / TransferModule</text>
+<text x="118" y="1333" font-size="25" fill="#50647d" font-weight="400" text-anchor="start">可由 runtimeConfig.public.apiBase 切換</text>
+<rect x="90" y="1520" width="760" height="330" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 112 1522 H 828" stroke="#2563a6" stroke-width="5"/>
+<text x="118" y="1572" font-size="30" fill="#2563a6" font-weight="700" text-anchor="start">Nuxt Nitro 示範 API</text>
+<text x="824" y="1569" font-size="20" fill="#50647d" font-weight="600" text-anchor="end">示範</text>
+<text x="118" y="1621" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">GET  /api/demo/users</text>
+<text x="118" y="1662" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">GET  /api/demo/blocks</text>
+<text x="118" y="1703" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">POST /api/demo/transfers</text>
+<text x="118" y="1744" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">demoValidation：驗證輸入與示範回應</text>
+<text x="118" y="1785" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">目前未由此端點代理至 Java REST API</text>
+<rect x="90" y="1960" width="760" height="245" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 112 1962 H 828" stroke="#aa6823" stroke-width="5"/>
+<text x="118" y="2012" font-size="30" fill="#aa6823" font-weight="700" text-anchor="start">目前的前端整合範圍</text>
+<text x="118" y="2061" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">錢包連線、餘額與部分管理操作使用示範資料</text>
+<text x="118" y="2102" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">聊天記憶與 RAG 由後端服務處理</text>
+<text x="118" y="2143" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">更換 apiBase 時仍須對齊後端路由與資料格式</text>
+<rect x="990" y="440" width="750" height="250" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 1012 442 H 1718" stroke="#087f82" stroke-width="5"/>
+<text x="1018" y="492" font-size="30" fill="#087f82" font-weight="700" text-anchor="start">REST Controllers</text>
+<text x="1714" y="489" font-size="20" fill="#50647d" font-weight="600" text-anchor="end">HTTP</text>
+<text x="1018" y="541" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">/eth/client/api · /eth/admin/api · /eth/core/api</text>
+<text x="1018" y="582" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">/api/eth/*：Admin / Client / Detail / Log CRUD</text>
+<text x="1018" y="623" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">Swagger / Postman / HTTP 用戶端可直接呼叫</text>
+<rect x="990" y="780" width="750" height="260" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 1012 782 H 1718" stroke="#087f82" stroke-width="5"/>
+<text x="1018" y="832" font-size="30" fill="#087f82" font-weight="700" text-anchor="start">API Services / 業務協調</text>
+<text x="1018" y="881" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">ClientApiService / AdminApiService</text>
+<text x="1018" y="922" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">EthApiService：節點資訊與狀態</text>
+<text x="1018" y="963" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">使用者註冊、平台綁定、資料庫節點登錄</text>
+<text x="1018" y="1004" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">部分餘額、Gas、轉帳、審核為示範回應</text>
+<rect x="990" y="1150" width="750" height="240" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 1012 1152 H 1718" stroke="#087f82" stroke-width="5"/>
+<text x="1018" y="1202" font-size="30" fill="#087f82" font-weight="700" text-anchor="start">JPA 資料存取層</text>
+<text x="1018" y="1251" font-size="25" fill="#50647d" font-weight="400" text-anchor="start">service/jpa → JpaRepository → Entity</text>
+<text x="1018" y="1292" font-size="25" fill="#50647d" font-weight="400" text-anchor="start">User / Node / CrossPlatform + ETH CRUD</text>
+<text x="1018" y="1333" font-size="25" fill="#50647d" font-weight="400" text-anchor="start">MySQL JDBC；正式設定 ddl-auto=none</text>
+<rect x="990" y="1520" width="750" height="330" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 1012 1522 H 1718" stroke="#087f82" stroke-width="5"/>
+<text x="1018" y="1572" font-size="30" fill="#087f82" font-weight="700" text-anchor="start">鏈上讀取與節點介面</text>
+<text x="1018" y="1621" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">EthereumNodeRegistry → EthereumRpcClient</text>
+<text x="1018" y="1662" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">EthereumNodeProperties：節點 URL / chain ID</text>
+<text x="1018" y="1703" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">Execution / Beacon：餘額、同步、Peer 等</text>
+<text x="1018" y="1744" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">AdminContractApi → Admin.sol test() → eth_call</text>
+<text x="1018" y="1785" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">EthNodeInfoRegistry 載入 node_info JSON</text>
+<rect x="990" y="1960" width="750" height="245" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 1012 1962 H 1718" stroke="#087f82" stroke-width="5"/>
+<text x="1018" y="2012" font-size="30" fill="#087f82" font-weight="700" text-anchor="start">共用設定與支援</text>
+<text x="1018" y="2061" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">CommonFunctions / AuthTokenService → Redis</text>
+<text x="1018" y="2102" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">GlobalExceptionHandler：統一錯誤回應</text>
+<text x="1018" y="2143" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">Swagger / Logback / StartupLogging</text>
+<rect x="1860" y="440" width="780" height="250" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 1882 442 H 2618" stroke="#087f82" stroke-width="5"/>
+<text x="1888" y="492" font-size="30" fill="#087f82" font-weight="700" text-anchor="start">ChatSocketHandler</text>
+<text x="2614" y="489" font-size="20" fill="#50647d" font-weight="600" text-anchor="end">WebSocket</text>
+<text x="1888" y="541" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">ChatSocketConfig：/ws/chat、允許的 Origin</text>
+<text x="1888" y="582" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">一般聊天 → Ollama /api/chat 串流</text>
+<text x="1888" y="623" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">API / RAG → AgentHarness；Session 留在 JVM</text>
+<rect x="1860" y="780" width="780" height="260" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 1882 782 H 2618" stroke="#087f82" stroke-width="5"/>
+<text x="1888" y="832" font-size="30" fill="#087f82" font-weight="700" text-anchor="start">ChatMemoryService</text>
+<text x="1888" y="881" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">ChatMemoryStore → RedisChatMemoryStore</text>
+<text x="1888" y="922" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">近期訊息、人物／話題焦點 → Redis</text>
+<text x="1888" y="963" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">每 30 秒／登出／斷線檢查點 → MySQL</text>
+<text x="1888" y="1004" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">重連時從 MySQL 恢復；依 owner 隔離對話</text>
+<rect x="1860" y="1150" width="780" height="240" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 1882 1152 H 2618" stroke="#087f82" stroke-width="5"/>
+<text x="1888" y="1202" font-size="30" fill="#087f82" font-weight="700" text-anchor="start">Agent Harness</text>
+<text x="1888" y="1251" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">HTTP /api/agent/{operations,route,dispatch}</text>
+<text x="1888" y="1292" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">AgentApiCatalog + AgentAccessPolicy + LLM</text>
+<text x="1888" y="1333" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">API 分流只回傳計畫：executed=false</text>
+<rect x="1860" y="1520" width="780" height="330" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 1882 1522 H 2618" stroke="#087f82" stroke-width="5"/>
+<text x="1888" y="1572" font-size="30" fill="#087f82" font-weight="700" text-anchor="start">RAG 檢索與回答</text>
+<text x="1888" y="1621" font-size="23" fill="#50647d" font-weight="400" text-anchor="start">ConversationResolver / QueryRewriter：解析問句</text>
+<text x="1888" y="1662" font-size="23" fill="#50647d" font-weight="400" text-anchor="start">OllamaRagSearch：BGE-M3 → cosine Top-K</text>
+<text x="1888" y="1703" font-size="23" fill="#50647d" font-weight="400" text-anchor="start">只讀指定知識庫與 READY 文件的 JSON 向量</text>
+<text x="1888" y="1744" font-size="23" fill="#50647d" font-weight="400" text-anchor="start">AnswerComposer + PeopleDirectory / ExactContact</text>
+<text x="1888" y="1785" font-size="23" fill="#50647d" font-weight="400" text-anchor="start">引用來源核對；FocusTracker 更新對話焦點</text>
+<rect x="1860" y="1960" width="780" height="245" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 1882 1962 H 2618" stroke="#087f82" stroke-width="5"/>
+<text x="1888" y="2012" font-size="30" fill="#087f82" font-weight="700" text-anchor="start">AI 執行設定</text>
+<text x="1888" y="2061" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">AgentModel → OllamaAgentModel → /api/chat</text>
+<text x="1888" y="2102" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">分類、問句解析、生成共用可設定聊天模型</text>
+<text x="1888" y="2143" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">逾時、佇列與輸出上限由後端管理</text>
+<rect x="2760" y="440" width="750" height="250" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 2782 442 H 3488" stroke="#7755ae" stroke-width="5"/>
+<text x="2788" y="492" font-size="30" fill="#7755ae" font-weight="700" text-anchor="start">Ollama  :11434</text>
+<text x="3484" y="489" font-size="20" fill="#50647d" font-weight="600" text-anchor="end">本機模型服務</text>
+<text x="2788" y="541" font-size="23" fill="#50647d" font-weight="400" text-anchor="start">/api/chat：聊天、意圖分類與 RAG 生成</text>
+<text x="2788" y="582" font-size="23" fill="#50647d" font-weight="400" text-anchor="start">預設 Bonsai-27B Q1_0；可由 CHAT_MODEL 改寫</text>
+<text x="2788" y="623" font-size="23" fill="#50647d" font-weight="400" text-anchor="start">/api/embed：bge-m3:latest，1024 維</text>
+<rect x="2760" y="780" width="750" height="260" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 2782 782 H 3488" stroke="#7755ae" stroke-width="5"/>
+<text x="2788" y="832" font-size="30" fill="#7755ae" font-weight="700" text-anchor="start">Redis 7.4  :6379</text>
+<text x="2788" y="881" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">短期聊天狀態、待保存訊息、對話焦點</text>
+<text x="2788" y="922" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">AuthTokenService：Token 保存與撤銷</text>
+<text x="2788" y="963" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">AOF everysec；noeviction；資料持久化</text>
+<text x="2788" y="1004" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">Compose 管理；僅映射至本機 loopback</text>
+<rect x="2760" y="1150" width="750" height="270" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 2782 1152 H 3488" stroke="#7755ae" stroke-width="5"/>
+<text x="2788" y="1202" font-size="30" fill="#7755ae" font-weight="700" text-anchor="start">MySQL 8.4  :3306 / eth20</text>
+<text x="3484" y="1199" font-size="20" fill="#50647d" font-weight="600" text-anchor="end">JPA + JDBC</text>
+<text x="2788" y="1251" font-size="22" fill="#50647d" font-weight="400" text-anchor="start">user_accounts / blockchain_nodes / platform_accounts</text>
+<text x="2788" y="1292" font-size="22" fill="#50647d" font-weight="400" text-anchor="start">eth_admin / eth_client / eth_client_detail / eth_log</text>
+<text x="2788" y="1333" font-size="22" fill="#50647d" font-weight="400" text-anchor="start">chat_memory_conversation / chat_memory_message</text>
+<text x="2788" y="1374" font-size="22" fill="#50647d" font-weight="400" text-anchor="start">rag_*：knowledge_base / document / chunk / embedding</text>
+<rect x="2760" y="1520" width="750" height="685" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<text x="2788" y="1572" font-size="30" fill="#7755ae" font-weight="700" text-anchor="start">私有 Ethereum PoS 網路</text>
+<text x="2788" y="1616" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">Chain ID 32382 · Docker network eth-private</text>
+<rect x="2786" y="1650" width="333" height="318" rx="14" fill="#f5f0fc" stroke="#ded1ee" stroke-width="2"/>
+<rect x="3151" y="1650" width="333" height="318" rx="14" fill="#f5f0fc" stroke="#ded1ee" stroke-width="2"/>
+<text x="2805" y="1693" font-size="29" fill="#7755ae" font-weight="700" text-anchor="start">node-1</text>
+<text x="3170" y="1693" font-size="29" fill="#7755ae" font-weight="700" text-anchor="start">node-2</text>
+<text x="2805" y="1735" font-size="22" fill="#50647d" font-weight="400" text-anchor="start">Geth 1.17.2</text>
+<text x="2805" y="1772" font-size="22" fill="#50647d" font-weight="400" text-anchor="start">HTTP RPC :8545</text>
+<text x="2805" y="1809" font-size="22" fill="#50647d" font-weight="400" text-anchor="start">↕ Engine API :8551</text>
+<text x="2805" y="1846" font-size="22" fill="#50647d" font-weight="400" text-anchor="start">Prysm 7.1.3</text>
+<text x="2805" y="1883" font-size="22" fill="#50647d" font-weight="400" text-anchor="start">Beacon REST :3500</text>
+<text x="2805" y="1920" font-size="22" fill="#50647d" font-weight="400" text-anchor="start">Validator：設定為啟用</text>
+<text x="3170" y="1735" font-size="22" fill="#50647d" font-weight="400" text-anchor="start">Geth 1.17.2</text>
+<text x="3170" y="1772" font-size="22" fill="#50647d" font-weight="400" text-anchor="start">HTTP RPC :8546</text>
+<text x="3170" y="1809" font-size="22" fill="#50647d" font-weight="400" text-anchor="start">↕ Engine API :8551</text>
+<text x="3170" y="1846" font-size="22" fill="#50647d" font-weight="400" text-anchor="start">Prysm 7.1.3</text>
+<text x="3170" y="1883" font-size="22" fill="#50647d" font-weight="400" text-anchor="start">Beacon REST :3501</text>
+<text x="3170" y="1920" font-size="22" fill="#50647d" font-weight="400" text-anchor="start">Validator：設定為停用</text>
+<path d="M 2952 1968 L 2952 1987 L 3318 1987 L 3318 1968" fill="none" stroke="#7755ae" stroke-width="3" stroke-linejoin="round" marker-start="url(#start-7755ae)" marker-end="url(#end-7755ae)"/>
+<text x="3135" y="1980" font-size="19" fill="#7755ae" font-weight="600" text-anchor="middle">P2P</text>
+<text x="2788" y="2015" font-size="23" fill="#50647d" font-weight="400" text-anchor="start">Execution：devp2p :30303；Consensus：libp2p :13000</text>
+<text x="2788" y="2057" font-size="23" fill="#50647d" font-weight="400" text-anchor="start">Engine API：容器內 :8551 / JWT；兩節點同步鏈資料</text>
+<text x="2788" y="2099" font-size="23" fill="#50647d" font-weight="400" text-anchor="start">Admin.sol 已有唯讀 test()；Client.sol 目前為空合約</text>
+<text x="2788" y="2141" font-size="23" fill="#50647d" font-weight="400" text-anchor="start">Validator 標示依應用設定；不代表即時執行狀態</text>
+<text x="95" y="2378" font-size="33" fill="#172b45" font-weight="700" text-anchor="start">04  開發、資料匯入與執行邊界</text>
+<rect x="90" y="2420" width="1080" height="228" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 112 2422 H 1148" stroke="#2563a6" stroke-width="5"/>
+<text x="118" y="2472" font-size="30" fill="#2563a6" font-weight="700" text-anchor="start">本機啟動與觀測</text>
+<text x="118" y="2521" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">start-servers.bat → PowerShell runner → Compose MySQL / Redis</text>
+<text x="118" y="2562" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">Spring Boot local :8080 + Nuxt dev :3000；Swagger /v3/api-docs</text>
+<text x="118" y="2603" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">Logback → Console + logs/eth2.0-app.log；H2 僅供測試</text>
+<rect x="1210" y="2420" width="1080" height="228" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 1232 2422 H 2268" stroke="#087f82" stroke-width="5"/>
+<text x="1238" y="2472" font-size="30" fill="#087f82" font-weight="700" text-anchor="start">離線 RAG 文件匯入</text>
+<text x="1238" y="2521" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">scripts/rag.mjs：Markdown → 分段 → Ollama /api/embed → MySQL</text>
+<text x="1238" y="2562" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">保存來源、版本、模型 digest；聊天每次提問重新檢索並附引用</text>
+<text x="1238" y="2603" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">rag_* 採 MySQL JSON 向量；目前由 Java 計算 cosine similarity</text>
+<rect x="2330" y="2420" width="1180" height="228" rx="22" fill="#ffffff" stroke="#d8e2ed" stroke-width="2"/>
+<path d="M 2352 2422 H 3488" stroke="#aa6823" stroke-width="5"/>
+<text x="2358" y="2472" font-size="30" fill="#aa6823" font-weight="700" text-anchor="start">可選服務與獨立模組</text>
+<text x="3484" y="2469" font-size="20" fill="#50647d" font-weight="600" text-anchor="end">未接入主要 AI 管線</text>
+<text x="2358" y="2521" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">Kafka :9092 / test-topic：測試用收發；local profile 停用 listener</text>
+<text x="2358" y="2562" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">Kafka 需另行提供 broker；未納入聊天記憶或 RAG 管線</text>
+<text x="2358" y="2603" font-size="24" fill="#50647d" font-weight="400" text-anchor="start">ai_springagent/：獨立 Gradle 專案，目前僅應用骨架</text>
+<path d="M 95 2694 H 3505" stroke="#d1deeb" stroke-width="2"/>
+<text x="95" y="2740" font-size="23" fill="#50647d" font-weight="400" text-anchor="start">箭頭表示主要呼叫／資料依賴，雙向表示讀寫或回應；內部實作細節以各卡片列示。</text>
+<text x="95" y="2780" font-size="22" fill="#50647d" font-weight="400" text-anchor="start">依兩個工作目錄的現有程式碼、application*.properties、compose.yaml 與 node_info/eth-nodes.json 繪製；未進行服務健康檢查。</text>
+</g></svg>

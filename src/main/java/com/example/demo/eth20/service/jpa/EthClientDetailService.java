@@ -1,16 +1,25 @@
 package com.example.demo.eth20.service.jpa;
 
+import com.example.demo.common.CommonFunctions;
+import com.example.demo.common.response.ResponseCode;
+import com.example.demo.common.response.ResponseCodes;
+import org.springframework.beans.factory.annotation.Autowired;
+
 import com.example.demo.eth20.entity.EthClientDetail;
 import com.example.demo.eth20.repository.EthClientDetailRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.*;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service @RequiredArgsConstructor @Transactional
 public class EthClientDetailService {
+    @Autowired
+    private CommonFunctions commonFunctions;
+
+    /** Shared response-code Bean injected by Spring at startup. */
+    private final ResponseCodes responseCodes;
+
     private final EthClientDetailRepository repository;
 
     @Transactional(readOnly = true)
@@ -20,7 +29,7 @@ public class EthClientDetailService {
     }
     @Transactional(readOnly = true)
     public EthClientDetail get(String id) {
-        return repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "EthClientDetail not found"));
+        return repository.findById(id).orElseThrow(() -> responseCodes.exception(ResponseCode.CLIENT_DETAIL_NOT_FOUND));
     }
     public EthClientDetail create(EthClientDetail body) {
 
@@ -40,7 +49,7 @@ public class EthClientDetailService {
         if (body.getCash() != null && !Double.isFinite(body.getCash()))
             throw new IllegalArgumentException("cash must be finite");
         if (creating && repository.existsById(body.getHashKey()))
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "hashKey already exists");
+            throw responseCodes.exception(ResponseCode.CLIENT_DETAIL_EXISTS);
         if (body.getCreateDate() == null)
             body.setCreateDate(creating ? java.time.LocalDate.now() : existing.getCreateDate());
         body.setModifyDate(java.time.LocalDate.now());

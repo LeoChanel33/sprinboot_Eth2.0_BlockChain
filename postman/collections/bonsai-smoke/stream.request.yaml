@@ -1,0 +1,32 @@
+$kind: http-request
+name: Streaming Chinese response
+order: 2000
+method: POST
+url: '{{base_url}}/api/chat'
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |
+    {
+      "model": "{{model}}",
+      "messages": [{"role":"system","content":"請用繁體中文簡短回覆。"},{"role":"user","content":"你好，請用一句話介紹自己。"}],
+      "stream": true,
+      "think": false,
+      "options": {"num_predict":4096}
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('HTTP 200', () => pm.response.to.have.status(200));
+      pm.test('NDJSON stream contains answer text and completes', () => {
+        const chunks = pm.response.text().trim().split(/\r?\n/).map(line => JSON.parse(line));
+        pm.expect(chunks.every(chunk => !chunk.error)).to.eql(true);
+        pm.expect(chunks.every(chunk => chunk.model === pm.variables.get('model'))).to.eql(true);
+        pm.expect(chunks.at(-1).done).to.eql(true);
+        pm.expect(chunks.at(-1).done_reason).to.eql('stop');
+        const answer = chunks.map(chunk => chunk.message?.content || '').join('');
+        pm.expect(answer).to.match(/[\u3400-\u9fff]/);
+        pm.expect(answer).not.to.include('<think>');
+      });

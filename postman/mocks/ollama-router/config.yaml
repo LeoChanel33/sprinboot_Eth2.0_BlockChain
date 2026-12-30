@@ -1,0 +1,10 @@
+version: 1
+name: ollama-router
+slug: ollama-router
+protocol: http
+port: 4011
+interceptRequests: true
+scenarios:
+  - name: default
+    path: ./default.js
+    default: true

@@ -1,8 +1,15 @@
 package com.example.demo.eth20.service.api;
 
+import com.example.demo.common.CommonFunctions;
+import com.example.demo.common.response.ResponseCode;
+import com.example.demo.common.response.ResponseCodes;
+import org.springframework.beans.factory.annotation.Autowired;
+
 import java.util.*;
 import com.example.demo.eth20.dto.*;
 import com.example.demo.eth20.entity.UserAccount;
+import com.example.demo.eth20.entity.EthClient;
+import com.example.demo.eth20.service.jpa.EthClientService;
 import com.example.demo.eth20.service.jpa.UserJpaService;
 import com.example.demo.eth20.service.jpa.NodeJpaService;
 import com.example.demo.eth20.service.jpa.CrossPlatformJpaService;
@@ -19,8 +26,13 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class ClientApiService {
+    @Autowired
+    private CommonFunctions commonFunctions;
+
     private final Logger log;
+    private final ResponseCodes responseCodes;
     private final UserJpaService users;
+    private final EthClientService clients;
     private final NodeJpaService nodes;
     private final CrossPlatformJpaService platforms;
     private final StringRedisTemplate redisTemplate;
@@ -35,6 +47,27 @@ public class ClientApiService {
             platforms.link(user.getId(), request.platform().platform(), request.platform().externalAccountId());
         }
         return UserView.from(user);
+    }
+
+    /** Register eth_client through JPA; password hashing and server defaults belong to its service. */
+    @Transactional
+    public ClientRegistrationResult registerAccount(ClientRegistrationRequest request) {
+        if (request == null) throw new IllegalArgumentException("Registration is required");
+        String password = request.password();
+        if (password == null || password.isBlank() || password.length() < 8 || password.length() > 128)
+            throw new IllegalArgumentException("password must contain 8..128 characters");
+        String mail = commonFunctions.text(request.mail(), "mail", 255);
+        if (!mail.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))
+            throw new IllegalArgumentException("Invalid email");
+        var client = new EthClient();
+        client.setAccount(commonFunctions.text(request.account(), "account", 255));
+        client.setPassword(password);
+        client.setMail(mail);
+        client.setPhone(commonFunctions.text(request.phone(), "phone", 255));
+        client.setAddress(commonFunctions.text(request.address(), "address", 255));
+        client.setMainCompany(commonFunctions.text(request.mainCompany(), "mainCompany", 255));
+        client.setLevel(1);
+        return ClientRegistrationResult.from(clients.create(client));
     }
 
     @Transactional(readOnly = true)
@@ -78,7 +111,8 @@ public class ClientApiService {
             Long count = redisTemplate.opsForValue().increment("leo-test-count");
             result.append("Redis 狀態：[連線成功] - 目前計數: " + count);
         } catch (Exception e) {
-            result.append("Redis 狀態：[連線失敗] - 錯誤: " + e.getMessage());
+            // 不將底層連線錯誤當成成功字串，也不向前端暴露連線細節。
+            throw responseCodes.exception(ResponseCode.REDIS_UNAVAILABLE);
         }
 
         return result.toString();

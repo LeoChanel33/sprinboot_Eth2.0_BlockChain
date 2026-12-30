@@ -1,0 +1,31 @@
+$kind: http-request
+name: Structured JSON response
+order: 1000
+method: POST
+url: '{{base_url}}/api/chat'
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |
+    {
+      "model": "{{model}}",
+      "messages": [{"role":"user","content":"Return JSON with answer equal to 42."}],
+      "stream": false,
+      "think": false,
+      "format": {"type":"object","properties":{"answer":{"type":"integer"}},"required":["answer"],"additionalProperties":false},
+      "options": {"num_ctx":16384,"num_predict":1024,"temperature":0}
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('HTTP 200', () => pm.response.to.have.status(200));
+      pm.test('Complete assistant JSON with the expected answer', () => {
+        const result = pm.response.json();
+        pm.expect(result.model).to.eql(pm.variables.get('model'));
+        pm.expect(result.done).to.eql(true);
+        pm.expect(result.done_reason).to.eql('stop');
+        pm.expect(result.message.role).to.eql('assistant');
+        pm.expect(JSON.parse(result.message.content)).to.eql({answer:42});
+      });

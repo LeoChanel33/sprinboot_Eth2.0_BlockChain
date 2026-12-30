@@ -1,0 +1,6 @@
+{
+  "type": "chat",
+  "id": "chat-001",
+  "message": "我想知道現在的 Gas 費用",
+  "context": {}
+}

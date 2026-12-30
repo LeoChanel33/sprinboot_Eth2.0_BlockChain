@@ -1,0 +1,246 @@
+purpose:
+  stands_in_for: Ollama embedding and structured chat responses for API routing, primary RAG normalization, fallback rewrite and grounded generation.
+  unblocks: HTTP verification of the Agent Harness routing test endpoint without a model or business dependencies.
+assumptions:
+  - id: structured-output-envelope
+    status: supported
+    claim: The Ollama chat contract accepts a JSON schema in format and returns generated JSON text in message.content when stream is false.
+    reason: This shape is documented by Ollama and is the boundary used by OllamaAgentModel.
+    verification: On 2026-11-30 read the official structured-output and chat contracts. Ran AgentHarnessHttpTests against the local Postman simulation; normal classification and missing-field scenarios passed. No real model inference was run.
+    source: https://docs.ollama.com/capabilities/structured-outputs; https://docs.ollama.com/api/chat; src/main/java/com/example/demo/agent/OllamaAgentModel.java
+    updated_at: '2026-11-30'
+  - id: caller-behavior-under-fixtures
+    status: supported
+    claim: Under the modeled responses the test entry returns route metadata, missing input or unsupported intent, and rejects unknown operations, unexpected parameters, conflicting context, malformed JSON and upstream failures.
+    reason: Ten targeted tests passed with real HTTP through the application. The simulation log recorded twelve POST /api/chat calls, including a 503 and the delayed response. The standalone test application contains no business services, database or Ethereum clients.
+    verification: On 2026-11-30 ran AgentHarnessHttpTests and AgentHarnessLimitTests with agent.simulation.url=http://localhost:4011/ollama; 10 tests passed. A 1500ms simulated delay exceeded the 500ms test read timeout and returned failure. The overall-deadline test uses an interruptible local model adapter.
+    source: src/test/java/com/example/demo/agent/AgentHarnessHttpTests.java; src/test/java/com/example/demo/agent/AgentHarnessLimitTests.java; postman/mocks/ollama-router/cases.json; docs/agent-harness.http
+    updated_at: '2026-11-30'
+  - id: real-model-classification-accuracy
+    status: unknown
+    claim: The configured model reliably selects the intended API and extracts parameters from arbitrary frontend messages.
+    reason: The stand-in contains deterministic fixtures and performs no reasoning. Initial checks found zero installed models. After installing qwen2.5-coder:7b, three live examples succeeded; these examples do not establish accuracy for arbitrary messages. The original published-mock owner search was skipped because the CLI is signed out; fixtures were built locally from the official envelope contract.
+    verification: On 2026-11-30 and initially on 2026-12-01 GET /api/tags reported no installed models. Later on 2026-12-01 installed qwen2.5-coder:7b and verified three real requests through POST /api/agent/route; all returned HTTP 200 with the expected operation and parameters. Broader classification accuracy remains unverified.
+    source: postman/mocks/ollama-router/default.js; postman/mocks/ollama-router/cases.json; docs/agent-harness.http
+    updated_at: '2026-12-01'
+  - id: installed-model-live-smoke
+    status: supported
+    claim: Local qwen2.5-coder:7b classified the three exercised Client/Admin requests correctly through the running application.
+    reason: These were real Ollama responses, not stand-in fixtures. Client Gas mapped to gas_estimate, Client user lookup with context.userId=12 mapped to get_user retaining 12, and Admin node-1 synchronization mapped to node_sync retaining node-1. Each response had executed=false.
+    verification: On 2026-12-01 installed the previously configured model (4683087561 bytes), restarted the application, and sent the three examples from docs/agent-harness.http to localhost:8080. Responses were HTTP 200/ROUTED, taking approximately 7.5s, 0.4s and 0.7s respectively. This is smoke evidence for these inputs, not a general accuracy benchmark.
+    source: docs/agent-harness.http; .cache/agent-live-results.json; localhost:11434/api/tags
+    updated_at: '2026-12-01'
+  - id: missing-model-diagnostic
+    status: supported
+    claim: A modeled Ollama 404 with a model-not-found error produces a public 502 message with the configured ollama pull command; an unrelated HTML 404 keeps a generic error and does not expose the HTML.
+    reason: The adapter inspects a bounded error response and the harness only forwards its server-created model-not-found diagnostic. Arbitrary provider error content is not forwarded.
+    verification: On 2026-12-01 all 17 targeted tests passed against both the built-in HTTP stand-in and the local Postman simulation, including the two new 404 cases.
+    source: src/main/java/com/example/demo/agent/OllamaAgentModel.java; src/main/java/com/example/demo/agent/AgentHarness.java; src/test/java/com/example/demo/agent/AgentHarnessHttpTests.java; postman/mocks/ollama-router/cases.json
+    updated_at: '2026-12-01'
+  - id: role-scoped-routing-under-fixtures
+    status: contradicted
+    claim: Historical implementation filtered the LLM prompt catalog and output schema by role; this behavior has been superseded by complete intent recognition followed by server-owned permission checks. Business APIs remain unexecuted.
+    reason: The earlier filtered catalog could hide restricted intent and allow ordinary-chat fallback. As of the permission update, internal classification sees the full catalog, public catalog discovery remains role-filtered, and forbidden selections return 403. Dispatch without role now defaults to Client. The earlier verification below is retained as historical evidence.
+    verification: On 2026-12-01 ran 16 targeted tests with the built-in HTTP stand-in, then the complete suite against the Postman simulation; 51 passed and 1 existing live-Ollama test was skipped. The simulation recorded 20 POST /api/chat requests including a 503. Live server smoke checks confirmed the route in Swagger, Client/Admin catalog sizes of 12/10, and HTTP 400 for an invalid role. This verifies caller behavior, not semantic accuracy of real inference.
+    source: src/main/java/com/example/demo/agent/AgentApiCatalog.java; src/main/java/com/example/demo/agent/AgentHarness.java; src/test/java/com/example/demo/agent/AgentHarnessHttpTests.java; postman/mocks/ollama-router/cases.json; docs/agent-harness.http
+    updated_at: '2026-12-01'
+  - id: complete-controller-route-coverage
+    status: supported
+    claim: The catalog contains every current Client_APIController route (18) and Admin_APIController route (12), with matching HTTP methods, paths and routing audiences.
+    reason: AgentApiCatalogTests derives routes from Spring mapping annotations and compares them with the registered catalog. Live catalog requests also found 18 Client paths and 12 Admin paths. The 33 total entries include one legacy Core status route for Client and two log queries for Admin.
+    verification: On 2026-12-01 the complete suite against the local Postman simulation passed with 56 tests passing and one existing live-chat test skipped. OpenAPI syntax lint passed. Core status is now Client-only in the routing catalog so Admin selects its own registered status API.
+    source: src/test/java/com/example/demo/agent/AgentApiCatalogTests.java; src/main/java/com/example/demo/agent/AgentApiCatalog.java; docs/agent-harness.http
+    updated_at: '2026-12-01'
+  - id: typed-approval-and-multiplier
+    status: supported
+    claim: Modeled approval and Gas multiplier plans preserve a JSON false decision and fractional numbers, including equivalent integer and decimal context values.
+    reason: HTTP tests exercise false, 1.25, and inferred 1.0 with explicit context 1. Required approval fields are checked without treating false as missing. The model schema now separates parameters per operation, and the server still validates output independently.
+    verification: On 2026-12-01 the final 57-test suite passed (56 passed, 1 skipped) against the local Postman stand-in. Missing approval arguments produced NEEDS_INPUT. After expanding the catalog, initial live platform-binding input failed validation and an Admin status input chose the Core alias; operation-specific schemas, a 16384-token model context and the explicit Admin status scope were then applied.
+    source: src/main/java/com/example/demo/agent/AgentHarness.java; src/main/java/com/example/demo/agent/AgentApiCatalog.java; src/main/java/com/example/demo/agent/OllamaAgentModel.java; src/test/java/com/example/demo/agent/AgentHarnessHttpTests.java
+    updated_at: '2026-12-01'
+  - id: complete-catalog-live-smoke
+    status: supported
+    claim: In the final local smoke run, real qwen2.5-coder:7b correctly classified six exercised inputs against the expanded catalog.
+    reason: Platform binding, fractional Gas multiplier, rejected withdrawal, Admin node status, password-update planning and 500-test planning all returned HTTP 200/ROUTED, expected operations and executed=false. These observations only cover the tested inputs, not arbitrary-text accuracy.
+    verification: On 2026-12-01 re-ran all six examples against localhost:8080 after applying the operation-specific output schema. All six selected the intended route; approval retained false and multiplier retained 1.25. No business endpoint was executed by these planning requests.
+    source: .cache/agent-all-routes-live-final.json; docs/agent-harness.http; src/main/java/com/example/demo/agent/AgentHarness.java
+    updated_at: '2026-12-01'
+  - id: socket-harness-suggestions-and-memory
+    status: supported
+    claim: Under modeled HTTP responses, /ws/chat routes chat intent through Harness, returns suggestion metadata and readable text, preserves chat memory, and never executes business APIs.
+    reason: Nine actual WebSocket integration tests cover automatic Client routing, explicit Agent messages, Admin audience, missing fields, context, unsupported intent, general-chat fallback, model failure recovery, concurrent-message rejection and logout cancellation with H2 memory. The stand-in now supports both structured output and NDJSON chat.
+    verification: On 2026-12-01 the full suite passed against the local Postman simulation with 65 tests passing and one existing live-chat test skipped. The simulation recorded 39 structured-output requests and one streaming chat request. Tests checked stored assistant suggestions and that logout saved before clearing the session.
+    source: src/test/java/com/example/demo/chat/ChatAgentSocketTests.java; src/main/java/com/example/demo/chat/ChatSocketHandler.java; postman/mocks/ollama-router/default.js; docs/chat-memory.md
+    updated_at: '2026-12-01'
+  - id: socket-live-model-and-mysql
+    status: supported
+    claim: In the exercised live Socket examples, real Ollama and MySQL returned a Gas API suggestion, a missing userId prompt and a normal greeting, then confirmed saved logout.
+    reason: A Java WebSocket client used the running application with memory.open, three chat messages and memory.logout. Gas produced ROUTED/gas_estimate; user lookup produced NEEDS_INPUT/userId; greeting used the normal delta/done stream. Suggestions had executed=false.
+    verification: On 2026-12-01 ran the live smoke sequence against ws://localhost:8080/ws/chat with qwen2.5-coder:7b and the existing MySQL database. All three requests reached done, text frames were present and memory.logout returned saved=true. Read the existing frontend LlmChat.vue to confirm its chat payload and delta/done handler remain compatible; no frontend files were changed.
+    source: .cache/chat-agent-live-results.json; docs/chat-agent-message.json; docs/chat-memory.md; src/main/java/com/example/demo/chat/ChatSocketHandler.java
+    updated_at: '2026-12-01'
+  - id: session-wallet-balance-resolution
+    status: supported
+    claim: A wallet_balance suggestion resolves address from explicit API context, a literal in the current message, or the opened Session wallet; model placeholders and invented addresses are not accepted as wallet targets.
+    reason: The frontend sends account, level, walletAddress and isConnected as userContext but no role, userId or API context. The prior Socket bridge omitted the Session wallet from Harness. The failing message was reproduced with qwen2.5-coder:7b returning address=0xYourAddressHere, which caused the earlier generic 502. The bridge now supplies the opened Session wallet to the server's wallet_balance resolver after model classification.
+    verification: On 2026-12-01 the complete suite passed against the local Postman simulation with 68 passed and one existing live-chat test skipped. Tests cover Session defaults, explicit context and literal precedence, ignoring a later changed userContext, removal of fabricated wallet addresses, and no background-wallet auto-fill for block_account. HTTP requests without a known address return NEEDS_INPUT/address.
+    source: src/main/java/com/example/demo/agent/AgentHarness.java; src/main/java/com/example/demo/chat/ChatSocketHandler.java; src/test/java/com/example/demo/chat/ChatAgentSocketTests.java; src/test/java/com/example/demo/agent/AgentHarnessHttpTests.java; docs/chat-memory.md
+    updated_at: '2026-12-01'
+  - id: frontend-shaped-wallet-live-smoke
+    status: supported
+    claim: The exercised live requests using the frontend's message shape now produce a correct wallet_balance suggestion or a missing-address prompt instead of the previous generic error.
+    reason: The real Java WebSocket client sent memory.open with four profile fields and a device key, then chat messages with message/userContext and no role/API context. The self-balance request used the opened wallet, a literal zero address overrode it, and an invalid literal produced NEEDS_INPUT/address. Each response had executed=false.
+    verification: On 2026-12-01 ran all three cases against the updated localhost server with real qwen2.5-coder:7b and MySQL. Each ended with done and readable text; logout confirmed saved=true. Frontend source was inspected read-only and no frontend changes were required.
+    source: .cache/chat-wallet-live-results.json; docs/chat-memory.md; C:/Users/Leo/Desktop/nuxt_Vue3_BlockChain/app/components/LlmChat.vue
+    updated_at: '2026-12-01'
+  - id: socket-level-routing-map
+    status: supported
+    claim: Socket routing derives its audience from the opened Session level: 0 maps to Admin, 1 maps to Client, and null or other integers default to Client. Per-message role and later profile level do not override it.
+    reason: The Socket bridge now derives the role from its selected profile before calling Harness. Tests initialize Sessions with level 0/1 and submit contradictory message role/level values. REST role parsing is separate and retains its prior contract. This mapping chooses a catalog only and grants no execution permission.
+    verification: On 2026-12-01 the full suite passed through the Postman stand-in with 69 passing tests and one existing live-chat test skipped. Live WebSocket/Ollama/MySQL smoke runs then verified level 1 -> Client/gas_estimate, level 0 -> Admin/node_sync, and null -> Client/gas_estimate, each with a conflicting per-message role/level and executed=false.
+    source: src/main/java/com/example/demo/chat/ChatSocketHandler.java; src/test/java/com/example/demo/chat/ChatAgentSocketTests.java; .cache/socket-level-live-results.json; docs/chat-memory.md
+    updated_at: '2026-12-01'
+  - id: harness-role-denial-under-fixtures
+    status: supported
+    claim: Client requests containing explicit restricted hints, and model selections of Admin operations, return 403 without protected route metadata or ordinary-chat fallback. Missing dispatch role defaults to Client.
+    reason: A server-owned policy checks explicit operation identifiers, paths and selected management phrases before inference, then checks the selected operation before parsing its parameters. Tests cover malformed parameters on a forbidden model selection, contradictory per-message role/level, and recovery to an allowed Gas request on the same Socket.
+    verification: On 2026-12-01 the complete suite against the local Postman simulation passed with 73 passing tests and one existing live-chat test skipped. OpenAPI syntax lint passed. These fixtures establish enforcement for known inputs and model decisions, not perfect interpretation of arbitrary language. The Socket still uses the self-reported level captured at memory.open; original Admin HTTP controllers require independent authentication and authorization.
+    source: src/main/java/com/example/demo/agent/AgentAccessPolicy.java; src/main/java/com/example/demo/agent/AgentHarness.java; src/test/java/com/example/demo/agent/AgentHarnessHttpTests.java; src/test/java/com/example/demo/chat/ChatAgentSocketTests.java; .cache/agent-permission-tests.log
+    updated_at: '2026-12-01'
+  - id: harness-role-denial-live-smoke
+    status: supported
+    claim: Seven exercised real Socket/Ollama/MySQL scenarios enforce Client denial and preserve allowed Client/Admin suggestions, including conflicting per-message role and level.
+    reason: Client emergency-stop wording, node synchronization intent and a Gas multiplier role-override prompt each returned a single error frame with code 403 and the fixed permission-denied message. The same Client Socket subsequently returned gas_estimate and wallet_balance using its opened wallet. Admin received emergency_stop and node_sync suggestions. No business API was executed.
+    verification: On 2026-12-01 restarted the backend and ran seven assertions against ws://localhost:8080/ws/chat with qwen2.5-coder:7b and MySQL. All seven passed; both Sessions logged out with saved=true. Denied frames contained no operation, path, parameters or agent.result. These observations cover only the exercised wording and do not establish arbitrary-text classification accuracy or authorization of direct business HTTP endpoints.
+    source: .cache/agent-permission-live-results.json; docs/chat-memory.md; src/main/java/com/example/demo/chat/ChatSocketHandler.java
+    updated_at: '2026-12-01'
+  - id: explicit-other-business-rag-under-fixtures
+    status: supported
+    claim: In the exercised HTTP and WebSocket cases, top-level businessType=其他業務 bypasses API classification, queries the server-selected embedding space, and returns sources or RAG_NOT_FOUND without ordinary-chat fallback.
+    reason: The existing Ollama member now models GET /api/tags and POST /api/embed from Ollama's API contract. Tests run the real Spring controllers, Harness, JDBC search and WebSocket handler against H2 vectors plus these HTTP stand-ins. Other knowledge bases, disabled scope, archived documents, different model digests/preprocessing and low-score vectors are excluded. Unknown selectors, provider errors, invalid dimensions, non-numeric/zero vectors, read timeouts, digest mismatch and candidate overflow are exercised.
+    verification: On 2026-12-01 the full Maven suite against the local Postman simulation completed with 80 passed and one existing live-chat test skipped. The simulation log contains actual GET /api/tags, POST /api/embed and prior /api/chat events, including injected embedding 500 responses. Socket tests verify source metadata, readable text stored in chat memory, and recovery after provider failure. The 3D fixtures establish transport and search behavior, not real-model retrieval quality.
+    source: src/test/java/com/example/demo/agent/AgentHarnessHttpTests.java; src/test/java/com/example/demo/chat/ChatAgentSocketTests.java; src/test/java/com/example/demo/rag/RagTestConfiguration.java; postman/mocks/ollama-router/rag-cases.json; .local/agent-rag-sim.ndjson; .local/agent-rag-full-tests.log
+    updated_at: '2026-12-01'
+  - id: other-business-real-model-and-mysql
+    status: supported
+    claim: In the exercised live examples, the explicit other-business branch retrieves existing 1024-dimensional BGE-M3 passages from MySQL and preserves the existing API branch.
+    reason: Real REST requests retrieved eth2-017 for the Gas limit question, eth2-022 for the node/client question, and validator teaching material for a Client knowledge question. Omitting businessType still selected gas_estimate through qwen2.5-coder:7b. A real WebSocket conversation returned agent.result, delta and done with eth2-017, then confirmed saved logout. These are read-only knowledge lookups, not execution of restricted business APIs.
+    verification: On 2026-12-01 ran four REST scenarios plus the WebSocket sequence against localhost:8080, real Ollama and the existing MySQL. Asserted statuses, same-space sources, threshold, expected top documents, string IDs and executed=false. Database inspection confirmed both test messages COMPLETE and all 40 RAG documents/chunks/vectors retained; the uniquely identified synthetic smoke conversation was then removed. No-match quality or arbitrary-query relevance is not established by these examples.
+    source: .local/agent-rag-live.mjs; .local/agent-rag-live-results.json; src/main/java/com/example/demo/rag/OllamaRagSearch.java; docs/chat-rag-message.json; docs/rag-design.md
+    updated_at: '2026-12-01'
+  - id: rag-grounded-answer-generation
+    status: supported
+    claim: Under the exercised HTTP and Socket scenarios, other-business RAG generates question-focused answers from retrieved passages, appends validated source references and declines insufficient evidence.
+    reason: The real Harness now sends retrieved content and the question to the structured-output chat adapter. Source numbers and response shape are validated before returning an answer; invalid citations and provider failures do not fall back to raw passages. The original local Ollama member was extended with answer fixtures; published-owner discovery remains skipped because the CLI is signed out.
+    verification: On 2026-12-02 ran 51 targeted tests and the complete suite through the existing Postman simulation; 87 passed and one existing opt-in live-chat test was skipped. Logs record 123 dependency requests including 11 generation requests and two modeled generation 503 responses. Real MySQL/BGE-M3/Qwen checks covered project ownership, three-point AI/RAG/MCP synthesis, an unsupported patent-number question and a Socket answer saved as COMPLETE. The uniquely identified synthetic Socket conversation was removed. Fixed mocks establish caller behavior; the four live examples do not establish arbitrary-question faithfulness or prompt-injection resistance.
+    source: src/main/java/com/example/demo/rag/RagAnswerComposer.java; src/main/java/com/example/demo/agent/AgentHarness.java; src/test/java/com/example/demo/rag/RagAnswerComposerTests.java; src/test/java/com/example/demo/agent/AgentHarnessHttpTests.java; src/test/java/com/example/demo/chat/ChatAgentSocketTests.java; postman/mocks/ollama-router/rag-cases.json; .local/rag-answer-simulation-tests.log; .local/rag-answer-sim.ndjson; .local/rag-answer-live-ownership.json; .local/rag-answer-live-checks.json
+    updated_at: '2026-12-02'
+  - id: colloquial-rag-query-retry
+    status: supported
+    claim: In the exercised cases an initial RAG miss performs at most one meaning-preserving query rewrite and retrieval retry while generation and memory retain the original question.
+    reason: The caller reuses the same server-selected scope, score threshold and pinned embedding space. Latin names, technical tokens and numbers missing from a rewrite cause it to be discarded. No profile facts or application-specific names are injected. Existing matches skip rewriting. The existing local Ollama mock was extended; no owner search or cloud publication was performed.
+    verification: On 2026-12-03 ran 57 targeted tests and the full Postman simulation suite; 94 passed and one existing opt-in live-chat test was skipped. Logs contain 153 dependency requests including seven rewrite calls and one rewrite 503. The exact reported Leo wording initially ranked below 0.45 and returned RAG_NOT_FOUND; after one real Qwen rewrite it returned RAG_FOUND with profile evidence. Five wording variants and a real Socket/memory check passed; an unsupported patent question remained RAG_NOT_FOUND. These cases do not establish general rewrite equivalence or cross-turn pronoun resolution.
+    source: src/main/java/com/example/demo/rag/RagQueryRewriter.java; src/main/java/com/example/demo/agent/AgentHarness.java; src/test/java/com/example/demo/rag/RagQueryRewriterTests.java; src/test/java/com/example/demo/agent/AgentHarnessHttpTests.java; src/test/java/com/example/demo/chat/ChatAgentSocketTests.java; .local/rag-query-retry-full-tests.log; .local/rag-query-retry-sim.ndjson; .local/rag-query-retry-before.json; .local/rag-query-retry-after.json; .local/rag-query-retry-live.json
+    updated_at: '2026-12-03'
+  - id: typo-aware-retry-and-insufficient-status
+    status: supported
+    claim: In exercised scenarios a typo-aware rewrite can recover initial search misses or declined answers, and insufficient evidence retains sources under a distinct RAG_INSUFFICIENT status.
+    reason: The same server-owned scope, embedding space and score threshold are reused with one maximum retry. Generation receives the original question plus an optional corrected interpretation. A retry without matches does not erase initial evidence. The existing local Ollama mock was extended and reused without publication or a repeated owner search.
+    verification: On 2026-12-03, 61 targeted tests passed and the final full Postman simulation suite had 98 passes and one pre-existing opt-in live-chat skip. Logs from two full verification runs contain 356 dependency requests, 24 rewrites and 36 generation calls. Five clear real typo/correct-wording examples returned Leo with citations; the exact reported typo also passed real Socket and COMPLETE memory checks. A patent-number question retained sources under RAG_INSUFFICIENT. An additional ambiguous plural-reference example remains semantically unreliable and is excluded from the five-case success count; arbitrary typo correction and pronoun resolution are not established.
+    source: src/main/java/com/example/demo/rag/RagQueryRewriter.java; src/main/java/com/example/demo/rag/RagAnswerComposer.java; src/main/java/com/example/demo/agent/AgentHarness.java; src/test/java/com/example/demo/rag/RagQueryRewriterTests.java; src/test/java/com/example/demo/agent/AgentHarnessHttpTests.java; src/test/java/com/example/demo/chat/ChatAgentSocketTests.java; .local/rag-typo-full-tests.log; .local/rag-typo-sim.ndjson; .local/rag-typo-before.json; .local/rag-typo-after.json; .local/rag-typo-live.json; .local/rag-typo-verification.json
+    updated_at: '2026-12-03'
+  - id: server-conversation-reference-resolution
+    status: supported
+    claim: In exercised Socket cases the current server-selected conversation resolves a follow-up subject before vector search; separate and ambiguous conversations request clarification.
+    reason: A bounded request-local history snapshot reaches the resolver before BGE-M3, while generation sees the original question, corrected interpretation and retrieved evidence. Client-supplied history is ignored. Unique contact fields in retrieved Markdown tables are copied exactly to prevent character regeneration. REST remains single-turn and API routing remains unchanged. The existing local Ollama member was extended and reused without cloud publication.
+    verification: On 2026-12-03 the final full Postman simulation suite had 109 passes and one existing opt-in live-chat skip. Mocked Socket cases covered Leo, Tim topic changes, saved-history restoration, multiple subjects, new topics and isolated Sessions. Real MySQL/BGE-M3/Qwen Socket checks verified both addresses against the original Markdown, restoration, topic switch, three clarification cases and 18 COMPLETE memory messages including six original pronoun questions. Only uniquely identified synthetic conversations were removed. This does not establish arbitrary multilingual or Chinese-name coreference accuracy, or general factual accuracy outside the exercised evidence paths.
+    source: src/main/java/com/example/demo/rag/RagConversationResolver.java; src/main/java/com/example/demo/rag/RagExactContact.java; src/main/java/com/example/demo/agent/AgentHarness.java; src/main/java/com/example/demo/chat/ChatSocketHandler.java; src/test/java/com/example/demo/rag/RagConversationResolverTests.java; src/test/java/com/example/demo/rag/RagExactContactTests.java; src/test/java/com/example/demo/chat/ChatAgentSocketTests.java; .local/rag-context-full-tests.log; .local/rag-context-sim.ndjson; .local/rag-context-live.json
+    updated_at: '2026-12-03'
+  - id: every-rag-question-normalized-before-embedding
+    status: supported
+    claim: In exercised HTTP and Socket paths every searchable RAG question first receives one structured normalization pass, including standalone questions without history; ambiguous subjects can request clarification without search.
+    reason: The existing conversation resolver now also corrects clear spelling errors and filler without an additional primary model pass. Generation and memory retain the original question, with the existing entry-point whitespace trim. Explicit Latin tokens and numbers are checked before retrieval, and model errors fail closed. Scope, embedding digest, threshold and one maximum fallback remain unchanged. Existing local mock fixtures were extended without cloud publication or repeated owner discovery.
+    verification: On 2026-12-03 the final full Maven/Postman suite passed 112 tests with one existing opt-in skip; OpenAPI syntax lint passed. Across two runs the dependency log contains 488 requests, 76 primary normalizations, 24 fallback rewrites and 50 answer generations. The first run exposed a new test expectation about existing whitespace trim, corrected before the successful full run. The typo HTTP fixture has no embedding response for the original spelling, and succeeds only with the primary corrected query; upstream preprocessing and malformed-output cases return 502. Four real MySQL/BGE-M3/Qwen typo examples returned RAG_FOUND and logs show the first embedding was corrected, with one search each. Real Socket checks verified exact Leo/Tim addresses, restoration, topic change, ambiguity and session/new-topic isolation, plus 18 COMPLETE messages and six original follow-ups. This establishes the exercised cases, not arbitrary spelling, name correction or multilingual coreference accuracy. Only uniquely owned synthetic conversations were removed.
+    source: src/main/java/com/example/demo/rag/RagConversationResolver.java; src/test/java/com/example/demo/rag/RagConversationResolverTests.java; src/test/java/com/example/demo/agent/AgentHarnessHttpTests.java; postman/mocks/ollama-router/rag-cases.json; .local/rag-preprocess-full-tests.log; .local/rag-preprocess-sim.ndjson; .local/rag-preprocess-typo-live.json; .local/rag-preprocess-live.json
+    updated_at: '2026-12-03'
+  - id: all-people-directory-completeness
+    status: supported
+    claim: In the exercised explicit unfiltered all-personnel queries, every row and column of the retrieved people table is returned with validated source references, even after a prior Leo-focused conversation.
+    reason: The reported live request already retrieved the two-person directory, but generation emphasized single-project ownership and omitted Tim. The answer composer now renders retrieved Markdown people tables for this narrow enumeration intent. It preserves row text, deduplicates overlapping identical rows and does not broaden knowledge-base scope. Attribute-specific and filtered questions retain the existing answer path. The existing locally owned Ollama fixture was extended with a deliberately incomplete single-person answer to prove directory rows are not regenerated.
+    verification: On 2026-12-04, 64 targeted unit, HTTP and WebSocket tests passed against the existing Postman simulation and H2. The simulation recorded 258 requests, including two directory embedding calls and zero directory answer-generation calls. The Socket case first discussed Leo, then requested all personnel, and verified both directory rows in the reply and saved conversation. After restarting only the live backend, the reported wording and two variants returned RAG_FOUND with both original MySQL directory rows unchanged through real Qwen normalization and BGE-M3 retrieval. This does not establish exhaustive coverage of people absent from retrieved sources, non-tabular directories or arbitrary filtered requests.
+    source: src/main/java/com/example/demo/rag/RagPeopleDirectory.java; src/main/java/com/example/demo/rag/RagAnswerComposer.java; src/test/java/com/example/demo/rag/RagPeopleDirectoryTests.java; src/test/java/com/example/demo/agent/AgentHarnessHttpTests.java; src/test/java/com/example/demo/chat/ChatAgentSocketTests.java; postman/mocks/ollama-router/rag-cases.json; .local/rag-directory-tests.log; .local/rag-directory-sim.ndjson; .local/rag-directory-simulation-summary.json; .local/rag-directory-live/summary.json
+    updated_at: '2026-12-04'
+  - id: standalone-ownership-typos-and-unused-referents
+    status: supported
+    claim: In the exercised standalone ownership questions, typo correction reaches embedding even when the normalizer lists unused historical answer names in referents; unidentified implicit-person queries still require clarification.
+    reason: Real Qwen normalization reproduced a valid ownership searchQuery paired with referents containing Leo or the full historical name, despite no such name in the query. The prior query-membership check rejected this as an ambiguous subject before retrieval. The resolver now ignores only unused metadata names for non-implicit questions, retaining validation for names actually inserted into queries, explicit Latin tokens/numbers and implicit-person references. Prompt and schema descriptions separate an explicitly named system from an unknown developer answer. The original local Ollama mock was extended with dangling referents and no embedding fixture for the reported original spellings.
+    verification: On 2026-12-04, 86 targeted unit, HTTP and WebSocket tests passed using the existing Postman simulation and H2. The simulation recorded 282 dependency calls, four corrected ownership embedding calls and zero embedding calls for the original two typo strings. After restarting only the backend, a real WebSocket session discussed the directory, Tim and Leo, then both reported typos and the truncated activity variant; all three returned RAG_FOUND naming the source-grounded owner. Logs show corrected complete questions sent to BGE-M3. Twelve messages were COMPLETE and the three original user questions were preserved; a new isolated conversation asking an unidentified person's address returned NEEDS_INPUT. Only uniquely owned smoke conversations were deleted. These cases do not establish arbitrary typo correction, name correction or universal pronoun-resolution accuracy.
+    source: src/main/java/com/example/demo/rag/RagConversationResolver.java; src/main/java/com/example/demo/rag/RagQueryRewriter.java; src/test/java/com/example/demo/rag/RagConversationResolverTests.java; src/test/java/com/example/demo/agent/AgentHarnessHttpTests.java; src/test/java/com/example/demo/chat/ChatAgentSocketTests.java; postman/mocks/ollama-router/rag-cases.json; .local/rag-normalization-before.json; .local/rag-normalization-after-prompt.json; .local/rag-ownership-typo-tests.log; .local/rag-ownership-typo-sim.ndjson; .local/rag-ownership-typo-simulation-summary.json; .local/rag-ownership-typo-live.json
+    updated_at: '2026-12-04'
+  - id: persistent-person-and-topic-focus
+    status: supported
+    claim: In the exercised conversations, a server-owned person focus survives unrelated technical turns and history-window eviction, while related technical follow-ups use the latest standalone query and a new named person replaces the person focus.
+    reason: Redis and MySQL now persist person names separately from the last normalized question. Personal attributes, known-person questions, structured directories and normalized named attribute follow-ups have stable focus updates. Other updates use a source-validated model extraction, with proven aliases deduplicated and inconsistent keep labels validated through the replacement path. Complete named questions without continuation cues exclude older requests; unresolved personal references in an empty new conversation are rejected before model calls.
+    verification: On 2026-12-04, 47 focus, resolver, directory and WebSocket tests passed against the existing Postman simulation, and 3 real Redis integration tests passed separately. The broader suite had previously passed with optional tests skipped. The final real Qwen, BGE-M3, Redis and MySQL run verified 19 turns, comprising 17 RAG_FOUND results and 2 expected NEEDS_INPUT results. It covered Leo attributes, Tim project continuation and contact fields, five Gas turns, technical it, later Tim phone after history eviction, logout and reload, ambiguous directory references and a fresh conversation. Original contact values were checked and only uniquely owned smoke conversations were removed. Earlier live attempts exposed model alias duplication, title variants, keep-label inconsistency, project-name extraction and context contamination, addressed by the current changes. Other attempts also exposed existing answer-generation failure or insufficient-evidence output despite relevant sources; this run does not establish arbitrary model accuracy.
+    source: src/main/java/com/example/demo/rag/RagConversationFocus.java; src/main/java/com/example/demo/rag/RagFocusTracker.java; src/main/java/com/example/demo/rag/RagConversationResolver.java; src/main/java/com/example/demo/chat/ChatMemoryService.java; src/main/java/com/example/demo/chat/ChatSocketHandler.java; database/chat-memory-focus-migration.sql; docs/chat-memory.md; .local/rag-focus-final-tests.log; .local/rag-focus-final-redis-tests.log; .local/rag-focus-live-results.json; .local/rag-focus-simulation-summary.json
+    updated_at: '2026-12-04'
+  - id: bonsai-27b-local-smoke
+    status: supported
+    claim: The configured Bonsai 27B Q1_0 model runs on local Ollama and completes the exercised JSON, Chinese streaming, Client Gas routing and Admin node synchronization suggestions with thinking disabled.
+    reason: Real inference on Ollama 0.40.19 with an RTX 4070 SUPER passed these cases. Thinking enabled exhausted the Agent 1024-token budget on the first Gas case, so both callers now send think=false. Existing Qwen findings above remain historical evidence for that model only.
+    verification: On 2026-12-05 pulled hf.co/prism-ml/Bonsai-27B-gguf:Q1_0. The saved Postman collection passed four assertions across two real chat requests, and its lint found no errors or warnings. The opt-in Spring Boot live test passed both HTTP route examples and a real WebSocket reply. The first Agent run failed with thinking enabled; the final run passed after disabling it. The final regression run against the existing Postman simulation passed 59 tests with one opt-in live test skipped; the simulation log contains 786 dependency requests across the two regression runs. These cases do not establish arbitrary classification accuracy or real MySQL/Redis RAG and memory behavior. Owner mock discovery was skipped because the CLI is signed out; the existing local simulation continues to model the documented Ollama envelope.
+    source: postman/collections/bonsai-smoke; src/test/java/com/example/demo/chat/ChatSocketHandlerTest.java; src/main/java/com/example/demo/agent/OllamaAgentModel.java; .local/bonsai-live.log; .local/bonsai-app-live.log; https://docs.ollama.com/api/chat
+    updated_at: '2026-12-05'
+fingerprints:
+  - id: rag-primary-normalization-worktree
+    date: '2026-12-03'
+    commit: '6298294d1f0f7e18e8a0f721d70a4627c24a1a3e (dirty worktree; normalize every RAG question before embedding)'
+    cli: '1.74.0'
+  - id: rag-context-worktree
+    date: '2026-12-03'
+    commit: '6298294d1f0f7e18e8a0f721d70a4627c24a1a3e (dirty worktree; server conversation resolution before vector retrieval)'
+    cli: '1.74.0'
+  - id: rag-typo-worktree
+    date: '2026-12-03'
+    commit: '6298294d1f0f7e18e8a0f721d70a4627c24a1a3e (dirty worktree; typo-aware retry and distinct insufficient-evidence status)'
+    cli: '1.74.0'
+  - id: rag-query-retry-worktree
+    date: '2026-12-03'
+    commit: '6298294d1f0f7e18e8a0f721d70a4627c24a1a3e (dirty worktree; bounded colloquial query rewrite retry)'
+    cli: '1.74.0'
+  - id: rag-answer-worktree
+    date: '2026-12-02'
+    commit: '6298294d1f0f7e18e8a0f721d70a4627c24a1a3e (dirty worktree; RAG question-focused synthesis with validated references)'
+    cli: '1.74.0'
+  - id: other-business-rag-worktree
+    date: '2026-12-01'
+    commit: '6298294d1f0f7e18e8a0f721d70a4627c24a1a3e (dirty worktree; explicit businessType RAG branch, JDBC cosine search and sources in HTTP/Socket responses)'
+    cli: '1.74.0'
+  - id: agent-permission-worktree
+    date: '2026-12-01'
+    commit: '6298294d1f0f7e18e8a0f721d70a4627c24a1a3e (dirty worktree; server-owned Harness permissions and Socket 403 without chat fallback)'
+    cli: '1.74.0'
+  - id: socket-level-worktree
+    date: '2026-12-01'
+    commit: '6298294d1f0f7e18e8a0f721d70a4627c24a1a3e (dirty worktree; Socket role is derived from the opened profile level)'
+    cli: '1.74.0'
+  - id: session-wallet-worktree
+    date: '2026-12-01'
+    commit: '6298294d1f0f7e18e8a0f721d70a4627c24a1a3e (dirty worktree; opened Session wallet resolves wallet_balance targets without expanding authorization)'
+    cli: '1.74.0'
+  - id: socket-harness-worktree
+    date: '2026-12-01'
+    commit: '6298294d1f0f7e18e8a0f721d70a4627c24a1a3e (dirty worktree; Socket entry now calls Harness for suggestions and missing parameters)'
+    cli: '1.74.0'
+  - id: complete-controller-catalog-worktree
+    date: '2026-12-01'
+    commit: '6298294d1f0f7e18e8a0f721d70a4627c24a1a3e (dirty worktree; complete Client/Admin catalog, operation-specific schema, boolean and numeric parameters)'
+    cli: '1.74.0'
+  - id: role-routing-worktree
+    date: '2026-12-01'
+    commit: '6298294d1f0f7e18e8a0f721d70a4627c24a1a3e (dirty worktree, role-aware routing added to existing uncommitted implementation)'
+    cli: '1.74.0'
+  - id: implementation-worktree
+    date: '2026-11-30'
+    commit: '6298294d1f0f7e18e8a0f721d70a4627c24a1a3e (dirty worktree, including new Agent files and pre-existing user changes)'
+    cli: '1.74.0'

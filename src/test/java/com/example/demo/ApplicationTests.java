@@ -53,7 +53,7 @@ class ApplicationTests {
                 .POST(HttpRequest.BodyPublishers.ofString("{\"privateKey\":\"invalid\"}"))
                 .build(), HttpResponse.BodyHandlers.ofString());
         assertEquals(400, invalidKey.statusCode());
-        assertTrue(invalidKey.body().contains("\"status\":400"));
+        assertTrue(invalidKey.body().contains("\"code\":10001"));
     }
 
     @Test
@@ -69,9 +69,9 @@ class ApplicationTests {
         assertEquals(500, response.statusCode());
         assertTrue(response.headers().firstValue("Content-Type").orElse("")
                 .startsWith("application/json"));
-        assertTrue(response.body().contains("\"status\":500"));
+        assertTrue(response.body().contains("\"code\":10999"));
         assertTrue(response.body().contains("系統發生異常，請聯繫管理員"));
-        assertTrue(response.body().contains("\"timestamp\":"));
+        assertTrue(response.body().contains("\"data\":null"));
     }
 
 }

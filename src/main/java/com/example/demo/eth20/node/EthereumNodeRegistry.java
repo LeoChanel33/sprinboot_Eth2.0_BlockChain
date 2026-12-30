@@ -17,6 +17,10 @@ public class EthereumNodeRegistry {
         return client(defaultNode);
     }
 
+    public String defaultNodeId() {
+        return defaultNode;
+    }
+
     public EthereumRpcClient client(String nodeId) {
         EthereumRpcClient client = nodeId == null ? null : clients.get(nodeId);
         if (client == null) throw new IllegalArgumentException("Unknown Ethereum node: " + nodeId);

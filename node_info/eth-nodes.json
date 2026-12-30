@@ -1,0 +1,251 @@
+{
+  "schemaVersion": 1,
+  "network": {
+    "name": "eth-private",
+    "type": "private-pos",
+    "chainId": 32382,
+    "networkId": 32382,
+    "nativeCurrency": {
+      "name": "Test Ether",
+      "symbol": "ETH",
+      "decimals": 18
+    },
+    "blockIntervalSeconds": 60,
+    "secondsPerSlot": 60,
+    "slotDurationMs": 60000,
+    "slotsPerEpoch": 6,
+    "dockerNetwork": {
+      "name": "eth-private",
+      "subnet": "172.28.0.0/16"
+    },
+    "genesis": {
+      "timestamp": 1797345775,
+      "timeUtc": "2026-12-15T14:42:55Z",
+      "executionBlockHash": "0x1dab2bbefbeb36b81c15eead22b0fb14aada717d39cde33ac28455cbb67896c9"
+    },
+    "prefundedAccounts": [
+      {
+        "address": "0x0e6F3711dd07F4c8B8b1fb7aBf3cAc864Ed757FC",
+        "balanceEth": "1000000",
+        "balanceWei": "1000000000000000000000000"
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "node1",
+      "dataDirectory": "D:\\eth-sepolia-node\\private",
+      "execution": {
+        "container": "private-geth",
+        "client": "Geth",
+        "version": "1.17.2",
+        "dockerHostname": "geth",
+        "dockerIp": "172.28.0.10",
+        "jsonRpc": {
+          "protocol": "HTTP JSON-RPC 2.0",
+          "transport": "TCP",
+          "host": "localhost",
+          "hostPort": 8545,
+          "containerPort": 8545,
+          "hostUrl": "http://localhost:8545",
+          "dockerUrl": "http://geth:8545",
+          "published": true,
+          "tls": false,
+          "apis": [
+            "eth",
+            "net",
+            "web3",
+            "debug",
+            "txpool"
+          ]
+        },
+        "engineApi": {
+          "protocol": "HTTP JSON-RPC 2.0",
+          "transport": "TCP",
+          "containerPort": 8551,
+          "dockerUrl": "http://geth:8551",
+          "published": false,
+          "authentication": "JWT",
+          "jwtSecretContainerPath": "/execution/jwtsecret",
+          "tls": false
+        },
+        "p2p": {
+          "protocols": [
+            "devp2p/RLPx",
+            "discv4"
+          ],
+          "transports": [
+            "TCP",
+            "UDP"
+          ],
+          "containerPort": 30303,
+          "published": false
+        },
+        "webSocket": {
+          "enabled": false
+        }
+      },
+      "consensus": {
+        "container": "private-beacon",
+        "client": "Prysm",
+        "version": "7.1.3",
+        "dockerHostname": "beacon-chain",
+        "dockerIp": "172.28.0.11",
+        "restApi": {
+          "protocol": "HTTP REST",
+          "transport": "TCP",
+          "host": "localhost",
+          "hostPort": 3500,
+          "containerPort": 3500,
+          "hostUrl": "http://localhost:3500",
+          "dockerUrl": "http://beacon-chain:3500",
+          "published": true,
+          "tls": false
+        },
+        "grpc": {
+          "protocol": "gRPC",
+          "transport": "TCP",
+          "host": "localhost",
+          "hostPort": 4000,
+          "containerPort": 4000,
+          "hostTarget": "localhost:4000",
+          "dockerTarget": "beacon-chain:4000",
+          "published": true,
+          "tls": false
+        },
+        "p2p": {
+          "protocol": "libp2p",
+          "listeners": [
+            {
+              "transport": "TCP",
+              "containerPort": 13000
+            },
+            {
+              "transport": "QUIC/UDP",
+              "containerPort": 13000
+            }
+          ],
+          "published": false,
+          "discoveryEnabled": false
+        }
+      }
+    },
+    {
+      "id": "node2",
+      "dataDirectory": "D:\\eth-sepolia-node2\\private",
+      "execution": {
+        "container": "private-geth-2",
+        "client": "Geth",
+        "version": "1.17.2",
+        "dockerHostname": "geth-2",
+        "dockerIp": "172.28.0.20",
+        "jsonRpc": {
+          "protocol": "HTTP JSON-RPC 2.0",
+          "transport": "TCP",
+          "host": "localhost",
+          "hostPort": 8546,
+          "containerPort": 8545,
+          "hostUrl": "http://localhost:8546",
+          "dockerUrl": "http://geth-2:8545",
+          "published": true,
+          "tls": false,
+          "apis": [
+            "eth",
+            "net",
+            "web3",
+            "debug",
+            "txpool"
+          ]
+        },
+        "engineApi": {
+          "protocol": "HTTP JSON-RPC 2.0",
+          "transport": "TCP",
+          "containerPort": 8551,
+          "dockerUrl": "http://geth-2:8551",
+          "published": false,
+          "authentication": "JWT",
+          "jwtSecretContainerPath": "/execution/jwtsecret",
+          "tls": false
+        },
+        "p2p": {
+          "protocols": [
+            "devp2p/RLPx",
+            "discv4"
+          ],
+          "transports": [
+            "TCP",
+            "UDP"
+          ],
+          "containerPort": 30303,
+          "published": false
+        },
+        "webSocket": {
+          "enabled": false
+        }
+      },
+      "consensus": {
+        "container": "private-beacon-2",
+        "client": "Prysm",
+        "version": "7.1.3",
+        "dockerHostname": "beacon-chain-2",
+        "dockerIp": "172.28.0.21",
+        "restApi": {
+          "protocol": "HTTP REST",
+          "transport": "TCP",
+          "host": "localhost",
+          "hostPort": 3501,
+          "containerPort": 3500,
+          "hostUrl": "http://localhost:3501",
+          "dockerUrl": "http://beacon-chain-2:3500",
+          "published": true,
+          "tls": false
+        },
+        "grpc": {
+          "protocol": "gRPC",
+          "transport": "TCP",
+          "host": "localhost",
+          "hostPort": 4001,
+          "containerPort": 4000,
+          "hostTarget": "localhost:4001",
+          "dockerTarget": "beacon-chain-2:4000",
+          "published": true,
+          "tls": false
+        },
+        "p2p": {
+          "protocol": "libp2p",
+          "listeners": [
+            {
+              "transport": "TCP",
+              "containerPort": 13000
+            },
+            {
+              "transport": "QUIC/UDP",
+              "containerPort": 13000
+            }
+          ],
+          "published": false,
+          "discoveryEnabled": false
+        }
+      }
+    }
+  ],
+  "validator": {
+    "container": "private-validator",
+    "client": "Prysm",
+    "version": "7.1.3",
+    "interopValidatorCount": 64,
+    "beaconRpcProvider": "beacon-chain:4000",
+    "protocol": "gRPC",
+    "transport": "TCP",
+    "tls": false,
+    "publishedPorts": []
+  },
+  "connectionNotes": {
+    "hostUrls": "Use hostUrl or hostTarget when the application runs directly on this Windows host.",
+    "dockerUrls": "Use dockerUrl or dockerTarget when the application joins the eth-private Docker network.",
+    "publishedHostBindAddress": "0.0.0.0",
+    "node2Port8546": "Port 8546 on the Windows host is node2 HTTP JSON-RPC; it is not a WebSocket endpoint.",
+    "internalPorts": "Engine API and P2P ports are available inside the Docker network and have no published Windows host ports.",
+    "credentials": "JWT secret values and private keys are not included."
+  }
+}

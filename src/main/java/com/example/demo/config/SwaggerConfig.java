@@ -1,5 +1,8 @@
 package com.example.demo.config;
 
+import com.example.demo.common.CommonFunctions;
+import org.springframework.beans.factory.annotation.Autowired;
+
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.Contact;
@@ -8,6 +11,9 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class SwaggerConfig {
+    @Autowired
+    private CommonFunctions commonFunctions;
+
 
     @Bean
     public OpenAPI eth20OpenAPI() {

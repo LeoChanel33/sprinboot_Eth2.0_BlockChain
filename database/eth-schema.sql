@@ -19,13 +19,14 @@ CREATE TABLE eth_client (
     password VARCHAR(255) NOT NULL,
     level INTEGER,
     create_date DATE,
-    create_account VARCHAR(255),
-    mail VARCHAR(255),
+    certification TINYINT,
+    mail VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci,
     phone VARCHAR(255),
     address VARCHAR(255),
     hash_key VARCHAR(255),
     main_company VARCHAR(255),
-    main_account VARCHAR(255)
+    wallet_account VARCHAR(255),
+    CONSTRAINT uq_eth_client_mail UNIQUE (mail)
 );
 
 CREATE TABLE eth_log (

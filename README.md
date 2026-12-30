@@ -2,9 +2,11 @@
 
 以 Java 17、Spring Boot 4.0.3 與 Maven Wrapper 建立的後端示範專案，提供 JPA 使用者資料、節點登錄與外部平台帳號關聯功能。
 
+REST API 統一回傳 `{code, message, data}`；`ResponseCodes` 啟動時註冊為共用 Bean。業務碼分區、Service／Controller 注入方式與前端處理請見 [回應碼契約](docs/response-codes.md)。
+
 ## 快速啟動
 
-1. 安裝 Java 17，啟動 MySQL。
+1. 安裝 Java 17，啟動 MySQL 與 Redis（`docker compose up -d redis`）。
 2. 設定資料庫密碼，例如在 PowerShell 執行 `$env:DB_PASSWORD = '你的資料庫密碼'`。
 3. 在專案根目錄執行：
 
@@ -14,8 +16,52 @@
 
 也可在 VS Code 選擇 **Spring Boot: Local** 並按 **F5**。詳細設定請見 [VSCODE.md](VSCODE.md)。
 
+若要一次啟動本後端與旁邊的 `nuxt_Vue3_BlockChain` 前端，直接雙擊根目錄的 `start-servers.bat`，或在 PowerShell 執行：
+
+```powershell
+.\start-servers.bat
+```
+
+批次檔會啟動 Compose 的 MySQL、Redis，再以背景程序啟動 Spring Boot `local` profile（8080）及 Nuxt 開發服務（3000），等待 HTTP 回應正常後顯示網址。重複執行會沿用已啟動的服務；若連接埠被其他服務占用，會顯示錯誤而不停止該程序。Docker Desktop 須已啟動，前端須已安裝 npm 相依套件。
+前端位置預設為本專案旁的 `nuxt_Vue3_BlockChain`；可用 `start-servers.bat -FrontendPath "其他前端路徑"` 指定。
+啟動日誌及背景 runner 的 PID 保存在 `.local/servers/`。前端網址為 `http://localhost:3000/blockMain`，後端 Swagger 為 `http://localhost:8080/swagger-ui/index.html`。
+
 啟動後開啟 [Swagger UI](http://localhost:8080/swagger-ui/index.html)，OpenAPI 文件位於 `/v3/api-docs`。
-`local` profile 停用 Kafka listener；應用程式仍需要 MySQL，Redis 與 Kafka 測試端點需要各自服務。
+`local` profile 停用 Kafka listener；聊天功能需要 MySQL 與 Redis，Kafka 測試端點需要 Kafka 服務。
+
+## Redis 短期記憶
+
+`compose.yaml` 新增 `redis:7.4-alpine`，只綁定本機 `127.0.0.1:6379`，將主機 `D:\docker_volume\radis` 掛載到容器 `/data`。此目錄須先建立。
+啟用 AOF（每秒同步磁碟）及 `noeviction`，避免因快取淘汰而刪除尚未寫回的訊息。
+
+```powershell
+docker compose up -d redis
+docker compose exec -T redis redis-cli ping
+```
+
+Spring Boot 預設連線至 `localhost:6379`、database `0`；可透過 `REDIS_HOST`、`REDIS_PORT`、
+`REDIS_DATABASE`、`REDIS_PASSWORD` 覆寫。Compose 的 Redis 限本機使用，預設不設密碼；
+`REDIS_PASSWORD` 只設定用戶端，連線至需密碼的 Redis 時也須在伺服器端另行設定。
+若後端部署在同一 Compose 網路內，使用 `REDIS_HOST=redis`，容器內連接埠固定為 `6379`。
+既有 `GET /eth/client/api/redis` 會使用相同連線設定，可用於測試連線。
+
+聊天的近期訊息、初始化背景與待存訊息改存 Redis；WebSocket Session 只保留伺服器產生的記憶 key。
+每段對話另保存目前人物與最近完整搜尋問句，支援連問「他的電話／地址／專長」、切換人名與相關話題追問；焦點隨訊息寫回 MySQL，重新載入同一對話可恢復。
+每 30 秒將待存訊息寫回 MySQL，登出、切換主題、讀取歷史清單或斷線時也會保存。
+交易成功後才清除待存標記；登出成功後才刪除 Redis 記憶。資料庫失敗時保留資料並重試。
+詳見 [聊天記憶流程](docs/chat-memory.md)。
+
+升級既有聊天資料庫時，先套用 `database/chat-memory-focus-migration.sql` 新增 `chat_memory_conversation.focus_json`；操作指令見上述聊天記憶文件。新資料庫的建表 SQL 已包含此欄位。
+
+`CHAT_MEMORY_FLUSH_INTERVAL_MS` 可調整寫回間隔（預設 `30000`）；
+`CHAT_MEMORY_IDLE_TIMEOUT_MS` 可調整閒置清理時間（預設 `1800000`，至少 `180000`）。
+閒置記憶由排程先寫回再刪除，不對未存資料設定自動到期 TTL。
+
+真實 Redis 整合測試（使用 database `15` 的獨立測試 key，測試後清理，不執行 `FLUSHDB`）：
+
+```powershell
+.\mvnw.cmd '-Dredis.integration=true' '-Dtest=ChatMemoryServiceTest,ChatAgentSocketTests,ChatSocketHandlerTest,RedisChatMemoryStoreTest' test
+```
 
 ## 資料庫設定
 
@@ -203,7 +249,7 @@ public class ExampleService {
 - 跨平台功能目前儲存外部帳號關聯，尚未驗證帳號所有權或串接平台 API。
 - JPA 節點功能維護登錄與狀態資料；RPC Config 另有啟動 chain ID 檢查及真實節點資訊查詢。其他區塊鏈 API 多數仍使用示範回傳值。
 - 公開部署前需加入身分驗證與存取權限。Web3j、跨鏈、合約部署、WebSocket 與 Kubernetes 自動化屬後續整合方向。
-- `compose.yaml` 目前定義 MySQL 8.4，透過 .local/docker-mysql.env 載入密碼，使用固定 3306 port 與持久化 volume；Redis 與 Kafka 需另行啟動。
+- `compose.yaml` 定義 MySQL 8.4 與 Redis 7.4。Redis 資料掛載至 `D:\docker_volume\radis`；MySQL 使用 named volume，透過 .local/docker-mysql.env 載入密碼。Kafka 需另行啟動。
 - `ai_springagent/` 為另一個獨立 Gradle 專案。
 
 ## 2026-10-28 更新
@@ -284,13 +330,30 @@ Console 與 `logs/eth2.0-app.log` 的時間格式為 `yyyy-MM-dd HH:mm:ss.SSS`�
 
 ### 已實作
 
-- 預設使用本機 Ollama `http://localhost:11434` 的 `qwen2.5-coder:7b`。可用 `CHAT_OLLAMA_URL`、`CHAT_MODEL` 覆寫。
+- 預設使用本機 Ollama `http://localhost:11434` 的 Bonsai 27B 1-bit：`hf.co/prism-ml/Bonsai-27B-gguf:Q1_0`。可用 `CHAT_OLLAMA_URL`、`CHAT_MODEL` 覆寫。
 - 聊天初始化接受帳號、level、錢包地址與連線狀態白名單，不轉送密碼或 Token。前端自述資料不提供授權能力。
-- 短期資料存在 WebSocket Session attributes；登入載入主題清單並恢復最近一段對話，其他主題可由前端選取。
+- 短期資料存在 Redis，WebSocket Session attributes 只保留記憶 key；登入載入主題清單並恢復最近一段對話，其他主題可由前端選取。
 - MySQL `chat_memory_conversation`、`chat_memory_message` 保存長期歷史；每次詢問記錄類別與主要索引。分類採關鍵字規則，不是 AI 語意分類。
-- 每輪問答做檢查點。登出先停止推論、完成資料庫交易、清除 Session，再回傳 `saved:true`；失敗則不清除待儲存內容，重試以訊息 UUID 去重。
+- 每輪問題與回覆先存 Redis，每 30 秒寫回 MySQL。登出先停止推論、完成資料庫交易、清除 Redis 記憶與 Session key，再回傳 `saved:true`；失敗保留待存資料，重試以訊息 UUID 去重。
 - 歷史讀寫依 owner key 隔離；分頁、類別篩選與主題／索引搜尋均已實作。失敗及中斷回覆獨立標記，不當成完整問答送入模型。
-- RAG 的 `rag_knowledge_base`、`rag_document`、`rag_chunk`、`rag_embedding` 四表及限制已建立；尚未實作 embedding、語意檢索或聊天 RAG 整合。
+- RAG 四表已匯入 40 篇教材與 BGE-M3 向量；`scripts/rag.mjs` 支援匯入及語意搜尋。Agent HTTP／Socket 傳入 `businessType: "其他業務"` 可查詢知識庫並回傳段落及來源，詳見 [RAG 說明](docs/rag-design.md)。目前直接引用段落，尚未讓聊天模型生成綜合答案。
+
+### Bonsai 27B 模型安裝與驗證
+
+預設模型為 [PrismML Bonsai 27B GGUF 1-bit](https://huggingface.co/prism-ml/Bonsai-27B-gguf)。先在提供 Ollama 的電腦安裝模型，再啟動或重啟 Spring Boot：
+
+```powershell
+ollama pull hf.co/prism-ml/Bonsai-27B-gguf:Q1_0
+```
+
+`CHAT_MODEL` 環境變數優先於專案預設值；若先前設成 Qwen，請更新為 `hf.co/prism-ml/Bonsai-27B-gguf:Q1_0`。聊天、Agent 分流及 RAG 文字生成共用此設定。Ollama 呼叫使用 `think: false`，避免思考內容耗盡 Agent 的輸出額度。RAG embedding 仍使用 `bge-m3:latest`，不用重建向量資料。
+
+可重跑真實模型 JSON／中文串流檢查，以及 Spring Boot HTTP／WebSocket 檢查（會使用本機模型推論，不會執行業務 API）：
+
+```powershell
+postman collection run postman/collections/bonsai-smoke --timeout-request 120000
+.\mvnw.cmd '-Dchat.live=true' '-Dtest=ChatSocketHandlerTest#liveWebSocketToInstalledOllama' test
+```
 
 ### 資料庫與啟動
 
@@ -299,7 +362,7 @@ Console 與 `logs/eth2.0-app.log` 的時間格式為 `yyyy-MM-dd HH:mm:ss.SSS`�
 首次初始化空的 MySQL volume 時會套用 `database/eth-schema.sql`；聊天與 RAG 表須另外套用，Spring Boot 的 `ddl-auto=none` 不會自動建表。
 
 ```powershell
-docker compose up -d mysql
+docker compose up -d mysql redis
 # 先確認目標資料庫；以下沿用容器設定且不將密碼放入命令列。
 Get-Content -Raw database/chat-memory-schema.sql | docker exec -i mysql sh -c 'export MYSQL_PWD=$MYSQL_PASSWORD; exec mysql --default-character-set=utf8mb4 -u$MYSQL_USER $MYSQL_DATABASE'
 Get-Content -Raw database/rag-schema.sql | docker exec -i mysql sh -c 'export MYSQL_PWD=$MYSQL_PASSWORD; exec mysql --default-character-set=utf8mb4 -u$MYSQL_USER $MYSQL_DATABASE'
@@ -312,9 +375,9 @@ Get-Content -Raw database/rag-schema.sql | docker exec -i mysql sh -c 'export MY
 
 `local` profile 明確啟用 `chat.memory.allow-demo=true`，以帳號＋瀏覽器隨機識別碼隔離本機示範歷史。此模式不是正式帳號認證，不適用公開服務或共用電腦，也不支援跨裝置自動共用紀錄。正式模式預設停用 demo，須由伺服器驗證並提供穩定使用者 Principal；`CHAT_REQUIRE_AUTH=true` 也可拒絕匿名連線，但不會自動建立登入機制。
 
-Session 正常截短至最多 200 則、約 100000 字元；每次模型上下文最多 20 則完整訊息、歷史加問題約 48000 字元。這是字元限制，並非 token 或整個 JVM 的記憶體上限。WebSocket 閒置 30 分鐘關閉，推論上限 120 秒；工作池 4 個 worker，等待佇列 16 個工作。
+Redis 近期上下文正常截短至最多 200 則、約 100000 字元；待存訊息獨立保留至寫回成功。每次模型上下文最多 20 則完整訊息、歷史加問題約 48000 字元。這是字元限制，並非 token 或整個 JVM 的記憶體上限。WebSocket 閒置 30 分鐘關閉，推論上限 120 秒；工作池 4 個 worker，等待佇列 16 個工作。
 
-Redis 尚未接入聊天記憶；目前仍使用後端本機 Session。Kafka 尚未接入聊天事件、摘要或偏好整理；local profile 停用既有 Kafka listener。未來可用 Redis 放短期上下文、MySQL 做永久保存、Kafka 派送背景工作。現階段尚未自動產生跨主題的使用者偏好摘要。
+Redis 已接入聊天短期記憶，MySQL 保存長期歷史。Kafka 尚未接入聊天事件、摘要或偏好整理；local profile 停用既有 Kafka listener。現階段尚未自動產生跨主題的使用者偏好摘要。
 
 ### 驗證與詳細設計
 
@@ -322,8 +385,59 @@ Redis 尚未接入聊天記憶；目前仍使用後端本機 Session。Kafka 尚
 .\mvnw.cmd '-Dtest=ChatMemoryServiceTest,ChatSocketHandlerTest' test
 ```
 
-測試涵蓋儲存與恢復、不同 owner 隔離、未驗證身分拒絕、交易失敗保留 Session、重試去重、分類索引、分頁與上下文上限。另已實測執行中的 WebSocket → Ollama → MySQL → 登出／再次登入恢復；預設測試不依賴本機 Ollama。
+測試涵蓋儲存與恢復、不同 owner 隔離、未驗證身分拒絕、交易失敗保留 Redis 資料、重試去重、分類索引、分頁與上下文上限。真實 Redis 驗證另涵蓋排程自動寫回與原子並行更新；預設測試不依賴本機 Ollama。
 
-- [聊天 Session、歷史與 WebSocket 契約](docs/chat-memory.md)
+- [Redis 聊天記憶、歷史與 WebSocket 契約](docs/chat-memory.md)
 - [RAG 資料設計](docs/rag-design.md)
 - [聊天建表 SQL](database/chat-memory-schema.sql)／[RAG 建表 SQL](database/rag-schema.sql)
+
+## 2026-12-31 更新：註冊、管理員授權與 API 契約
+
+近期功能已整合進主 Spring Boot 專案。前端對應 [Nuxt 更新日誌](https://github.com/LeoChanel33/nuxt_Vue3_BlockChain)，註冊與待審核查詢均使用真實 MySQL／JPA；錢包操作、審核通過與郵件通知尚未形成完整正式流程。
+
+### 客戶註冊與資料庫欄位
+
+- 公開 POST /eth/client/api/accounts/register 由 Client_APIController → ClientApiService → EthClientService → Repository 分工，寫入 eth_client；既有 /users/register 保留 user_accounts 用途。
+- 註冊僅接受 account、password、mail、phone、address、mainCompany。新帳號固定 level=1、certification=false，create_date 由後端設定，hash_key 以既有 ClientHashKeyGenerator.generateHashKey() 產生，密碼以 PBKDF2-HMAC-SHA256 儲存。
+- EthClient 與建表 SQL 同步：certification TINYINT 以 Boolean／AttributeConverter 對應，取代 create_account；wallet_account 取代 main_account。公開註冊不接受這些系統欄位，回應也不揭露密碼或 hash_key。
+- 成功 HTTP 201 / code 12000，data={id,account,certification:false}。帳號重複回 409 / 14002；Mail 去除前後空白、轉小寫並使用唯一約束 uq_eth_client_mail，重複回 409 / 14003。
+- 既有資料庫的 Mail 升級使用 [唯一約束 migration](database/eth-client-mail-unique-migration.sql)，套用前須查重，不自動刪除或合併帳號。其他企業及綁定關係建表與範例資料位於 database/，既有資料庫須依實際結構選用 migration。
+
+### 管理員登入與查詢授權
+
+- POST /eth/admin/api/auth/login 比對 eth_admin 的帳密與 level 0，成功回 200 / 14100，發出綁定資料庫管理員 ID 的 15 分鐘 Redis Bearer token；帳號或密碼錯誤一律回 401 / 14103。
+- GET /eth/admin/api/auth/session 還原目前身分；POST /eth/admin/api/auth/logout 撤銷憑證。Nuxt 代理使用 HttpOnly／SameSite=Strict Cookie，避免把 accessToken 放入瀏覽器的登入 JSON。
+- AdminAccessConfiguration 與 AdminAuthorizationService 在讀取待審核資料及管理員／客戶 CRUD 前，驗證 Authorization 和 X-Admin-Account、X-Admin-Level、X-Admin-Hash-Key。每次重查 eth_admin，要求帳號、level 0、hash_key 及 token 綁定 ID 一致。
+- 未登入或憑證失效回 401 / 11001；帳號、權限、hash_key 不符回 403 / 11002，data=null。公開客戶註冊不受管理員攔截器限制。
+- 原本的本機示範管理員已透過 EthAdminService.create／JPA 建立，hash_key 共用既有 function，密碼使用 PBKDF2；未加入啟動時自動建立預設密碼的流程，Git 不包含本機帳密或資料庫內容。
+
+### 待審核帳號 API
+
+- GET /eth/admin/api/clients/pending 僅查 certification=0，排除 NULL 及已認證帳號。預設回傳全部符合資料，依 create_date 由舊到新、同日依 id 排序，NULL 日期置後。
+- 可用 ?date=yyyy-MM-dd 篩選申請日；日期無效回 400 / 10001。成功回 200 / 14010 與 data 陣列；無結果為 data=[]。
+- DTO 包含帳號與聯絡、企業、日期等必要欄位，不回傳客戶密碼或 hash_key。前端管理頁已接上真實查詢與日期篩選；審核通過、拒絕及寄信仍是後續工作。
+
+### 統一回應與相關整合
+
+- API 成功與錯誤統一為 {code,message,data}，業務碼由 ResponseCode／ResponseScenario 與全域 handler 管理，OpenAPI 一併補充，前端可據此顯示 Success 或 Error。
+- 新增 Agent Harness 意圖分類及 API 目錄，分類結果只提供建議，不自動執行業務 API；管理員登入、Session 與登出也納入目錄。
+- 補上 RAG 語意查詢、主題焦點及人員資訊的查詢處理，以及 Redis 聊天短期記憶、排程寫回與其他業務助手整合。模型可由 CHAT_MODEL 覆寫；預設 Bonsai 27B，embedding 使用 BGE-M3。
+- 新增 Admin.sol／Client.sol 原始碼及 contract_api 的管理員唯讀檢查，並補充雙節點資訊載入、統一啟動腳本與 Postman 模擬／模型檢查資料。詳見 [合約 API](docs/contract-api.md)、[Harness 排錯](docs/agent-harness-troubleshooting.md)、[RAG 設計](docs/rag-design.md)。
+
+### 本機啟動與驗證
+
+本機資料庫密碼放在 Git 忽略的 .local/database.properties、.local/docker-mysql.env，或使用環境變數提供。第一次啟動先建立資料庫及所需表，詳細順序見前文與 [資料表 API 文件](docs/sql-data-api.md)。
+
+~~~powershell
+# 啟動 MySQL、Redis 與後端；需要本機 Docker 與已建立的設定。
+docker compose up -d mysql redis
+.\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=local'
+
+# 執行預設測試（即時模型、Redis 等外部測試另以各測試的開關啟用）。
+.\mvnw.cmd test
+
+# 只驗證此次註冊、查詢、授權與 API 目錄。
+.\mvnw.cmd '-Dtest=AdminAuthorizationIntegrationTests,AdminPendingClientsIntegrationTests,EthCrudIntegrationTests,ClientRegistrationIntegrationTests,AgentApiCatalogTests,AuthTokenServiceTests' test
+~~~
+
+完整 Maven 測試共 176 項，172 項通過、4 項需要外部環境的測試依條件跳過，沒有失敗或錯誤；同時修正 API 目錄筆數及 Controller 測試依賴，讓測試契約符合新增路由。上述重點測試共 25 項已通過，並已使用真實 MySQL／Redis 與前端瀏覽器驗證登入、待審核查詢、日期篩選、帳號／level／hash_key 不符拒絕及登出撤銷。完整業務碼見 [回應碼表](docs/response-codes.md)。

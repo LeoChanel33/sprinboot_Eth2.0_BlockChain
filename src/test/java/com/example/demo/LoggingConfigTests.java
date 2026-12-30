@@ -13,7 +13,7 @@ class LoggingConfigTests {
     @Test
     void injectsLoggerForEachConsumingClass() {
         new ApplicationContextRunner()
-                .withUserConfiguration(LoggingConfig.class, FirstComponent.class, SecondComponent.class)
+                .withUserConfiguration(com.example.demo.common.CommonFunctions.class, LoggingConfig.class, FirstComponent.class, SecondComponent.class)
                 .run(context -> {
                     assertNull(context.getStartupFailure());
                     Logger first = context.getBean(FirstComponent.class).log;

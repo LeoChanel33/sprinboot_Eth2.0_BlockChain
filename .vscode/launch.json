@@ -3,6 +3,13 @@
   "configurations": [
     {
       "type": "java",
+      "name": "AiSpringagentApplication",
+      "request": "launch",
+      "mainClass": "com.example.demo.AiSpringagentApplication",
+      "projectName": "ai_springagent"
+    },
+    {
+      "type": "java",
       "name": "Spring Boot: Local",
       "request": "launch",
       "mainClass": "com.example.demo.Application",

@@ -1,5 +1,8 @@
 package com.example.demo.eth20.service.api;
 
+import com.example.demo.common.CommonFunctions;
+import org.springframework.beans.factory.annotation.Autowired;
+
 import java.util.*;
 import org.springframework.stereotype.Service;
 import com.example.demo.eth20.node.EthereumNodeRegistry;
@@ -12,6 +15,9 @@ import org.springframework.web.client.RestClientException;
 @Slf4j
 @RequiredArgsConstructor
 public class EthApiService {
+    @Autowired
+    private CommonFunctions commonFunctions;
+
     private final EthereumNodeRegistry nodes;
 
     public Map<String, Object> authPrivateKey(Map<String, String> request) {

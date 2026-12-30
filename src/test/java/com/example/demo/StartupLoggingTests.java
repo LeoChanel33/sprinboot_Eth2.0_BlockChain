@@ -19,7 +19,7 @@ class StartupLoggingTests {
     @Test
     void logsInitializedBeansAndApplicationReadiness(CapturedOutput output) {
         new ApplicationContextRunner()
-                .withUserConfiguration(StartupLogging.class)
+                .withUserConfiguration(com.example.demo.common.CommonFunctions.class, StartupLogging.class)
                 .withPropertyValues("spring.application.name=startup-test")
                 .withBean("sampleBean", SampleBean.class)
                 .run(context -> {

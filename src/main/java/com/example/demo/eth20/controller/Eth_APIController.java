@@ -1,5 +1,8 @@
 package com.example.demo.eth20.controller;
 
+import com.example.demo.common.CommonFunctions;
+import org.springframework.beans.factory.annotation.Autowired;
+
 import com.example.demo.eth20.service.api.EthApiService;
 import lombok.RequiredArgsConstructor;
 import io.swagger.v3.oas.annotations.Operation;
@@ -17,6 +20,9 @@ import java.util.*;
 @RequestMapping("eth/core/api")
 @Tag(name = "ETH 核心開發介面", description = "包含智能合約部署、錢包管理與節點通訊核心功能")
 public class Eth_APIController {
+    @Autowired
+    private CommonFunctions commonFunctions;
+
 
     private final EthApiService ethService;
 

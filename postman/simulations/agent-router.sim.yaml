@@ -1,0 +1,6 @@
+simulation: agent-router
+routing: path
+mocks:
+  - name: ollama-router
+    routeKey: ollama
+    path: postman/mocks/ollama-router/config.yaml

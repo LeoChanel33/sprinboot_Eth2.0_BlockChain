@@ -1,0 +1,224 @@
+# Agent Harness 分流測試入口（不會呼叫任何業務 API，executed 一律 false）
+# 架構：前端 -> AgentHarnessController -> AgentHarness -> Ollama -> 白名單驗證 -> 路由計畫
+# 使用既有 CHAT_OLLAMA_URL、CHAT_MODEL；模型需支援 Ollama structured outputs。
+# 首次使用：ollama pull hf.co/prism-ml/Bonsai-27B-gguf:Q1_0（模型名稱需與 CHAT_MODEL 相同）。
+# 若尚未安裝模型，入口會回應 502，message 內會提示應執行的 ollama pull 指令。
+# 無法連線時回應 502 並提示啟動 Ollama／確認 CHAT_OLLAMA_URL；log 為 MODEL_UNAVAILABLE。
+# 模型服務逾時時回應 502 並提示檢查模型載入與負載；log 為 MODEL_TIMEOUT。
+# 啟動：.\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=local'
+# Swagger：http://localhost:8080/swagger-ui/index.html（Agent Harness 分組）
+# 設定：AGENT_HARNESS_ENABLED=false 可停用此入口。
+# API 分流呼叫分類 LLM；businessType=其他業務呼叫 embedding 並唯讀查詢既有 RAG 表。
+@baseUrl = http://localhost:8080
+
+### 其他業務：直接搜尋現有 RAG 向量庫，不經 API 意圖分類
+POST {{baseUrl}}/api/agent/route
+Content-Type: application/json
+
+{
+  "role": "Client",
+  "businessType": "其他業務",
+  "message": "Gas limit 和 gas used 有何差別？"
+}
+
+# /dispatch 也支援相同 businessType（可省略 role，預設 Client）。
+# businessType 必須是頂層欄位，不放在 context；省略/null/API 沿用原分流，其他值回應 400。
+# 有資料：status=RAG_FOUND、operation=rag_search、sources 包含段落、文件 ID、來源及 cosine 分數。
+# 無達門檻資料：status=RAG_NOT_FOUND、sources=[]；不會轉成一般聊天或編造答案。
+# httpMethod/path 為 null，executed=false 表示未執行業務 API；此分支確實讀取資料庫。
+# reply 直接引用找到的段落，沒有額外呼叫聊天模型生成答案。
+# 僅查伺服器設定的 rag.knowledge-base，不能由前端 context 選其他知識庫。
+# 預設 BGE-M3、1024 維、固定 digest、Top-5、minScore=0.45（相似度門檻不是答案正確機率）。
+# RAG_MODEL_DIGEST/模型空間須與 scripts/rag.mjs 匯入一致；失配回應 503，provider/向量錯誤回應 502。
+# WebSocket 的 chat/agent 訊息也接受 businessType，回傳 agent.result -> delta -> done；既有聊天記憶照常保存。
+# Socket 範例見 docs/chat-rag-message.json。普通聊天目前不會自動送出這個新欄位，呼叫端須明確加入。
+
+### API 功能目錄（34 種，包含 Admin 合約 test() 分流）
+GET {{baseUrl}}/api/agent/operations
+
+### Client 功能目錄
+GET {{baseUrl}}/api/agent/operations?role=Client
+
+### Admin 功能目錄
+GET {{baseUrl}}/api/agent/operations?role=Admin
+
+### 新入口：Client + 自然語言需求（role 必填，大小寫不拘）
+POST {{baseUrl}}/api/agent/route
+Content-Type: application/json
+
+{
+  "role": "Client",
+  "message": "我想知道現在的 Gas 費用"
+}
+
+# 預期 operation=gas_estimate、httpMethod=POST、path=/eth/client/api/gas/estimate。
+# 回應 role=Client、executed=false，不執行 API。
+
+### 新入口：Admin + 自然語言需求
+POST {{baseUrl}}/api/agent/route
+Content-Type: application/json
+
+{
+  "role": "Admin",
+  "message": "幫我看看 node-1 同步好了沒"
+}
+
+# 預期 operation=node_sync、path=/eth/admin/api/node/sync、parameters.nodeId=node-1。
+# role 只控制 LLM 的功能目錄範圍，不能作為實際 API 的身分授權。
+
+### Admin：呼叫已部署合約的 test()（Harness 僅規劃）
+POST {{baseUrl}}/api/agent/route
+Content-Type: application/json
+
+{
+  "role": "Admin",
+  "message": "我想呼叫智能合約的測試功能",
+  "context": {"nodeId": "node-1"}
+}
+
+# 預期 operation=contract_admin_test、httpMethod=GET、path=/eth/admin/api/contract/admin/test。
+# context 可省略；實際合約 API 未指定 nodeId 時使用 ethereum.default-node，不會查全部節點。
+# Harness 回應 executed=false，沒有呼叫鏈上合約；Client 或省略 role 的 dispatch 請求回應 403。
+
+### 直接呼叫合約 API（確實執行唯讀 eth_call；不經 Harness）
+# 需先部署包含 test() 的 Admin.sol，並設定 ethereum.contracts.admin-address。
+GET {{baseUrl}}/eth/admin/api/contract/admin/test?nodeId=node-1
+
+# 成功回應：{"nodeId":"node-1","contract":"0x...","result":"test"}
+# 詳細限制與合約檢查結果見 docs/contract-api.md。
+
+### 新入口：Client + 已知參數
+POST {{baseUrl}}/api/agent/route
+Content-Type: application/json
+
+{
+  "role": "Client",
+  "message": "查詢這個使用者",
+  "context": {"userId": 12}
+}
+
+# /route 必須提供 Client 或 Admin，否則回應 400。
+# /dispatch 省略 role 時預設 Client；需要 Admin 功能時必須明確指定 Admin。
+
+### Admin：拒絕提款，false 會以布林值保留，不會被當成缺少欄位
+POST {{baseUrl}}/api/agent/route
+Content-Type: application/json
+
+{
+  "role": "Admin",
+  "message": "我要拒絕這筆提款",
+  "context": {"txHash": "0xabc123", "isApproved": false}
+}
+
+### Admin：調整 Gas 倍率，支援小數
+POST {{baseUrl}}/api/agent/route
+Content-Type: application/json
+
+{
+  "role": "Admin",
+  "message": "將Gas倍率調成1.25"
+}
+
+### Client：綁定外部平台帳號
+POST {{baseUrl}}/api/agent/route
+Content-Type: application/json
+
+{
+  "role": "Client",
+  "message": "幫使用者12綁定web平台帳號ext-12"
+}
+
+# 目錄另保留既有 Core 狀態 1 個與日誌查詢 2 個，所以共 33 個路由。
+# 密碼更新、位置驗證與轉帳等原 API 使用未定義欄位的 Map body，這裡只選擇路由；
+# 密碼等憑證不作為 LLM context 欄位。其他明確定義的參數仍會驗證並提示缺漏。
+# Controller 路由完整性測試：.\mvnw.cmd '-Dtest=AgentApiCatalogTests' test
+
+### 自然語言判別節點狀態
+POST {{baseUrl}}/api/agent/dispatch
+Content-Type: application/json
+
+{
+  "message": "查詢 node-1 節點狀態"
+}
+
+# 預期回應的主要欄位（requestId 每次不同）：
+# {
+#   "status": "ROUTED",
+#   "operation": "node_status",
+#   "httpMethod": "GET",
+#   "path": "/eth/core/api/node/status",
+#   "parameters": {"nodeId": "node-1"},
+#   "missingFields": [],
+#   "expectedOutput": "節點狀態物件；未指定 nodeId 時為 nodes 陣列",
+#   "reply": "建議使用此 API；這是分流測試，尚未執行。",
+#   "executed": false
+# }
+
+### 前端已有的參數可放 context；不接受 role、token、私鑰等非 API 參數
+POST {{baseUrl}}/api/agent/dispatch
+Content-Type: application/json
+
+{
+  "message": "查詢這個使用者",
+  "context": {"userId": 12}
+}
+
+### 缺少必要參數 -> NEEDS_INPUT，missingFields 包含 userId
+POST {{baseUrl}}/api/agent/dispatch
+Content-Type: application/json
+
+{
+  "message": "查詢使用者資料"
+}
+
+### 目錄外需求 -> UNSUPPORTED
+POST {{baseUrl}}/api/agent/dispatch
+Content-Type: application/json
+
+{
+  "message": "幫我訂披薩"
+}
+
+### 寫入功能也只回傳計畫，不新增資料
+POST {{baseUrl}}/api/agent/dispatch
+Content-Type: application/json
+
+{
+  "message": "註冊使用者 leo，電子郵件 leo@example.com"
+}
+
+### ETH 日誌分頁
+POST {{baseUrl}}/api/agent/dispatch
+Content-Type: application/json
+
+{
+  "role": "Admin",
+  "message": "查詢 ETH 日誌，第一頁每頁 20 筆"
+}
+
+### Client 要求管理功能 -> HTTP 403，僅回覆權限不足，不回傳受限路由
+POST {{baseUrl}}/api/agent/route
+Content-Type: application/json
+
+{
+  "role": "Client",
+  "message": "幫我暫停所有交易"
+}
+
+# 錯誤：400 輸入不合法；403 權限不足；429 工作佇列已滿；502 模型失敗／輸出不合法；
+#       503 判別被中斷；504 整體逾時。業務 API 一律不執行。
+# path 為 API 模板，parameters 供檢視；回傳路由不代表已通過該 API 的授權。
+# reply 由伺服器產生；模型只負責選擇功能與抽取參數。
+# 同次請求只做一項意圖分類，不保存對話，不重試模型。
+#
+# 自動測試（內建本機 HTTP 替身，不需 MySQL／Redis／Kafka／真實 LLM）：
+# .\mvnw.cmd '-Dtest=AgentHarnessHttpTests,AgentHarnessLimitTests' test
+#
+# Postman 模擬（第一個終端機）：
+# postman simulation run postman/simulations/agent-router.sim.yaml --port 4011 --no-history --output ndjson
+# 第二個終端機：
+# .\mvnw.cmd '-Dtest=AgentHarnessHttpTests' '-Dagent.simulation.url=http://localhost:4011/ollama' test
+# 替身固定回覆 cases.json 中的案例，只驗證傳輸、格式、路由驗證與錯誤處理，不能證明真實模型分類準確度。
+#
+# Ollama structured outputs 合約：https://docs.ollama.com/capabilities/structured-outputs
+# Ollama chat API 合約：https://docs.ollama.com/api/chat

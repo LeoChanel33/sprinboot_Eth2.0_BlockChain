@@ -1,54 +1,94 @@
 package com.example.demo.exception;
 
-import org.springframework.http.HttpStatus;
+import com.example.demo.common.response.ApiResponse;
+import com.example.demo.common.response.BusinessException;
+import com.example.demo.common.response.ResponseCode;
+import com.example.demo.common.response.ResponseCodes;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
+/** REST 錯誤統一回傳 {code, message, data:null}，HTTP 狀態保留原本語意。 */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    private final ResponseCodes responseCodes;
 
-    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
-    public ResponseEntity<ErrorResponse> handleStatus(org.springframework.web.server.ResponseStatusException ex) {
-        return ResponseEntity.status(ex.getStatusCode()).contentType(MediaType.APPLICATION_JSON)
-                .body(new ErrorResponse(ex.getStatusCode().value(), ex.getReason(), System.currentTimeMillis()));
+    public GlobalExceptionHandler(ResponseCodes responseCodes) {
+        this.responseCodes = responseCodes;
     }
 
-    @ExceptionHandler({org.springframework.dao.DataIntegrityViolationException.class,
-            org.springframework.dao.OptimisticLockingFailureException.class})
-    public ResponseEntity<ErrorResponse> handleConflict(Exception ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).contentType(MediaType.APPLICATION_JSON)
-                .body(new ErrorResponse(409, "資料衝突，請確認是否重複登錄或重新讀取後再試", System.currentTimeMillis()));
+    @ExceptionHandler(BusinessException.class)
+    public ResponseEntity<ApiResponse<Void>> handleBusiness(BusinessException ex) {
+        return error(ex.getStatusCode(), ex.getResponseCode(), ex.getReason());
     }
 
-    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
-    public ResponseEntity<ErrorResponse> handleUnreadable(Exception ex) {
-        return ResponseEntity.badRequest().contentType(MediaType.APPLICATION_JSON)
-                .body(new ErrorResponse(400, "JSON 格式或欄位值錯誤", System.currentTimeMillis()));
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ApiResponse<Void>> handleStatus(ResponseStatusException ex) {
+        ResponseCode code = responseCodes.fromHttpStatus(ex.getStatusCode().value());
+        return error(ex.getStatusCode(), code, code.getMessage());
     }
 
-    // 處理自定義的業務邏輯錯誤 (例如：ETH 餘額不足)
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ErrorResponse> handleBadRequest(IllegalArgumentException ex) {
-        ErrorResponse error = new ErrorResponse(
-            HttpStatus.BAD_REQUEST.value(),
-            "請求參數錯誤: " + ex.getMessage(),
-            System.currentTimeMillis()
-        );
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .contentType(MediaType.APPLICATION_JSON).body(error);
+    @ExceptionHandler({DataIntegrityViolationException.class, OptimisticLockingFailureException.class})
+    public ResponseEntity<ApiResponse<Void>> handleConflict(Exception ex) {
+        // The unique constraint remains authoritative when concurrent requests pass the pre-check.
+        Throwable cause = ex;
+        for (int depth = 0; cause != null && depth < 10; depth++, cause = cause.getCause()) {
+            if (cause instanceof org.hibernate.exception.ConstraintViolationException violation) {
+                String constraint = violation.getConstraintName();
+                if (constraint != null && constraint.toLowerCase(java.util.Locale.ROOT).contains("uq_eth_client_mail"))
+                    return error(ResponseCode.CLIENT_MAIL_EXISTS);
+            }
+        }
+        return error(ResponseCode.DATA_CONFLICT);
     }
 
-    // 處理所有其他未知的伺服器錯誤 (例如：節點掛了)
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleUnreadable(Exception ex) {
+        return error(ResponseCode.INVALID_JSON);
+    }
+
+    @ExceptionHandler({org.springframework.data.redis.RedisConnectionFailureException.class,
+            org.springframework.data.redis.RedisSystemException.class})
+    public ResponseEntity<ApiResponse<Void>> handleRedis(Exception ex) {
+        return error(ResponseCode.REDIS_UNAVAILABLE);
+    }
+
+    @ExceptionHandler(org.springframework.kafka.KafkaException.class)
+    public ResponseEntity<ApiResponse<Void>> handleKafka(Exception ex) {
+        return error(ResponseCode.KAFKA_UNAVAILABLE);
+    }
+
+    @ExceptionHandler({IllegalArgumentException.class, org.springframework.beans.TypeMismatchException.class})
+    public ResponseEntity<ApiResponse<Void>> handleBadRequest(Exception ex) {
+        return error(ResponseCode.INVALID_ARGUMENT);
+    }
+
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponse> handleGlobalException(Exception ex) {
-        ErrorResponse error = new ErrorResponse(
-            HttpStatus.INTERNAL_SERVER_ERROR.value(),
-            "系統發生異常，請聯繫管理員",
-            System.currentTimeMillis()
-        );
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .contentType(MediaType.APPLICATION_JSON).body(error);
+    public ResponseEntity<ApiResponse<Void>> handleGlobalException(Exception ex) {
+        // Spring MVC 的參數綁定、405、415、404 等錯誤保留 HTTP 狀態，避免誤判成 500。
+        if (ex instanceof ErrorResponse frameworkError) {
+            var status = frameworkError.getStatusCode();
+            var code = responseCodes.fromHttpStatus(status.value());
+            return ResponseEntity.status(status).headers(frameworkError.getHeaders())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(new ApiResponse<>(code.getCode(), code.getMessage(), null));
+        }
+        return error(ResponseCode.INTERNAL_ERROR);
+    }
+
+    private ResponseEntity<ApiResponse<Void>> error(ResponseCode code) {
+        return error(code.getHttpStatus(), code, code.getMessage());
+    }
+
+    private ResponseEntity<ApiResponse<Void>> error(HttpStatusCode status, ResponseCode code, String message) {
+        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON)
+                .body(new ApiResponse<>(code.getCode(), message, null));
     }
 }

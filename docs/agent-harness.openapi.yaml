@@ -1,0 +1,202 @@
+openapi: 3.0.3
+info:
+  title: Agent Harness routing and grounded RAG answers
+  version: 2.0.0
+  description: Classifies frontend intent or normalizes each knowledge question with the chat model before embedding, retrieves evidence and generates a question-focused answer with source references when businessType is 其他業務. No business API is executed.
+paths:
+  /api/agent/operations:
+    get:
+      operationId: listAgentOperations
+      parameters:
+        - name: role
+          in: query
+          required: false
+          schema: {type: string, enum: [Client, Admin]}
+          description: Optional routing audience filter, not an authorization credential. Case-insensitive.
+      responses:
+        '200':
+          description: Server-owned API catalog; requires no model request.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, message, data]
+                properties:
+                  code: {type: integer, description: Stable business response code; see /api/response-codes.}
+                  message: {type: string}
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [operation, httpMethod, path, description, parameters, expectedOutput, roles]
+                      properties:
+                        operation: {type: string}
+                        httpMethod: {type: string}
+                        path: {type: string}
+                        description: {type: string}
+                        parameters:
+                          type: object
+                          additionalProperties:
+                            type: object
+                            properties:
+                              type: {type: string}
+                              required: {type: boolean}
+                              description: {type: string}
+                        expectedOutput: {type: string}
+                        roles: {type: array, items: {type: string, enum: [Client, Admin]}}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/agent/route:
+    post:
+      operationId: routeAgentIntentByRole
+      description: With businessType=其他業務, first normalizes every question with the configured chat model to correct clear typos and remove filler while preserving explicit names, technical terms, numbers and intent, then embeds the interpreted question and searches the server-configured RAG knowledge base and asks the configured chat model to synthesize an answer using only those passages. Server-validated numbered references are appended. No initial matches or an initial answer judged insufficient may trigger one typo-aware query rewrite and retrieval retry, with unchanged scope, embedding space and score threshold. Generation retains the original question and may receive the corrected interpretation as an aid. An unchanged rewrite is not searched twice. RAG_NOT_FOUND means no matching passages. RAG_INSUFFICIENT means passages were found but could not support a reliable answer; sources are retained and related document names are displayed. A retry with no matches does not discard initial sources. Invalid rewrites, answers or citations and model service failures return 502 without raw-passage fallback. Otherwise classifies intent against the internal catalog, then checks the operation's allowed roles on the server. Forbidden API intent returns 403 without route details. Does not execute business APIs. Role input is not server-side login authentication.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role, message]
+              properties:
+                role: {type: string, enum: [Client, Admin], description: Case-insensitive routing audience.}
+                message: {type: string, minLength: 1, maxLength: 4000}
+                businessType:
+                  $ref: '#/components/schemas/BusinessType'
+                context:
+                  type: object
+                  nullable: true
+                  maxProperties: 16
+                  additionalProperties:
+                    oneOf:
+                      - {type: string, minLength: 1, maxLength: 512}
+                      - {type: number}
+                      - {type: boolean}
+            examples:
+              client:
+                value: {role: Client, message: 我想知道現在的 Gas 費用}
+              admin:
+                value: {role: Admin, message: 幫我看看 node-1 同步好了沒}
+              adminContractTest:
+                value: {role: Admin, message: 呼叫 Admin 合約的 test 函式, context: {nodeId: node-1}}
+              rag:
+                value: {role: Client, businessType: 其他業務, message: Gas limit 和 gas used 有何差別？}
+      responses:
+        '200': {$ref: '#/paths/~1api~1agent~1dispatch/post/responses/200'}
+        '400': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '502': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+        '504': {$ref: '#/components/responses/Error'}
+  /api/agent/dispatch:
+    post:
+      operationId: classifyAgentIntent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                role:
+                  type: string
+                  nullable: true
+                  enum: [Client, Admin]
+                  description: Optional role for catalog authorization. Omitted or null defaults to Client.
+                message:
+                  type: string
+                  minLength: 1
+                  maxLength: 4000
+                  description: One user intent; blank text is rejected.
+                businessType:
+                  $ref: '#/components/schemas/BusinessType'
+                context:
+                  type: object
+                  nullable: true
+                  maxProperties: 16
+                  description: Optional flat API parameters from the catalog. Strings, numbers and booleans are supported; each value is at most 512 characters. Unrecognized fields and credentials are rejected.
+                  additionalProperties:
+                    oneOf:
+                      - {type: string, minLength: 1, maxLength: 512}
+                      - {type: number}
+                      - {type: boolean}
+            example:
+              message: 查詢 node-1 節點狀態
+      responses:
+        '200':
+          description: Routing decision or grounded RAG answer. executed=false means no business API was executed; RAG reads the database and calls the embedding and chat models. RAG_FOUND includes a synthesized answer and references. RAG_NOT_FOUND means no matching passages and empty sources. RAG_INSUFFICIENT retains matching sources with an explicit insufficient-evidence message and related document names.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, message, data]
+                properties:
+                  code: {type: integer, description: Stable business response code; see /api/response-codes.}
+                  message: {type: string}
+                  data:
+                    type: object
+                    required: [requestId, role, status, operation, httpMethod, path, parameters, missingFields, expectedOutput, reply, executed, sources]
+                    properties:
+                      requestId: {type: string, format: uuid}
+                      role: {type: string, nullable: true, enum: [Client, Admin]}
+                      status: {type: string, enum: [ROUTED, NEEDS_INPUT, UNSUPPORTED, RAG_FOUND, RAG_NOT_FOUND, RAG_INSUFFICIENT]}
+                      operation: {type: string, nullable: true}
+                      httpMethod: {type: string, nullable: true}
+                      path:
+                        type: string
+                        nullable: true
+                        description: Catalog path template; no HTTP request is sent to this path.
+                      parameters:
+                        type: object
+                        additionalProperties:
+                          oneOf:
+                            - {type: string}
+                            - {type: number}
+                            - {type: boolean}
+                      missingFields: {type: array, items: {type: string}}
+                      expectedOutput: {type: string, nullable: true}
+                      reply: {type: string, description: 'For RAG_FOUND, generated answer with server-rendered numbered source references. For RAG_NOT_FOUND, no-match message. For RAG_INSUFFICIENT, insufficient-evidence message and related document names. Does not claim a business API was executed.'}
+                      executed: {type: boolean, enum: [false]}
+                      sources:
+                        type: array
+                        description: Empty for API plans and RAG_NOT_FOUND. For RAG_FOUND and RAG_INSUFFICIENT, candidate evidence ranked by cosine similarity in the same pinned embedding space; reference number n maps to sources[n-1]. An answer may use a subset. Insufficient evidence remains visible but must not be treated as a supported answer. Scores are not correctness probabilities. Only the server-configured knowledge base is searched.
+                        items:
+                          $ref: '#/components/schemas/RagSource'
+        '400': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '502': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+        '504': {$ref: '#/components/responses/Error'}
+components:
+  schemas:
+    BusinessType:
+      type: string
+      nullable: true
+      enum: [API, 其他業務]
+      description: Optional top-level routing selector, also supported by chat/agent WebSocket messages. Omitted or null uses existing API classification. 其他業務 retrieves RAG evidence and synthesizes an answer without API intent classification. Socket RAG first resolves follow-up references from the selected server-side conversation; original messages remain in memory. REST requests do not accept conversation history. Unresolved references return NEEDS_INPUT with missingFields=[subject], no sources and no retrieval. Other selector values are rejected.
+    RagSource:
+      type: object
+      required: [documentId, chunkId, sourceKey, title, version, content, sourceUrls, score]
+      properties:
+        documentId: {type: string}
+        chunkId: {type: string}
+        sourceKey: {type: string}
+        title: {type: string}
+        version: {type: integer}
+        content: {type: string}
+        sourceUri: {type: string, nullable: true}
+        sourceUrls: {type: array, items: {type: string}}
+        score: {type: number, minimum: -1, maximum: 1}
+  responses:
+    Error:
+      description: Invalid input (400), forbidden function (403), busy (429), invalid model response or provider error (502), interrupted (503), or overall timeout (504). Forbidden messages say 權限不足，無法查詢或調用此功能。 and do not include a protected path or parameters.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, message, data]
+            properties:
+              code: {type: integer, description: Stable business response code.}
+              message: {type: string}
+              data: {type: object, nullable: true, description: Always null on errors.}

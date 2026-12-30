@@ -1,0 +1,6 @@
+$kind: collection
+name: Bonsai 27B local smoke checks
+description: Real Ollama inference checks; never invokes blockchain APIs or writes conversation memory.
+variables:
+  base_url: 'http://localhost:11434'
+  model: 'hf.co/prism-ml/Bonsai-27B-gguf:Q1_0'

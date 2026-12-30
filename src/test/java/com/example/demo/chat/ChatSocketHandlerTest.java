@@ -26,7 +26,8 @@ class ChatSocketHandlerTest {
 
     @TestConfiguration(proxyBeanMethods = false)
     @EnableAutoConfiguration(excludeName = "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration")
-    @Import({ChatSocketConfig.class, ChatSocketHandler.class})
+    @Import({com.example.demo.common.response.ResponseCodes.class, ChatSocketConfig.class, ChatSocketHandler.class, com.example.demo.common.CommonFunctions.class,
+            com.example.demo.agent.AgentHarnessConfiguration.class, com.example.demo.agent.AgentHarnessController.class})
     static class SocketApplication { }
 
     @Test
@@ -34,8 +35,25 @@ class ChatSocketHandlerTest {
     void liveWebSocketToInstalledOllama() throws Exception {
         var app = new SpringApplication(SocketApplication.class);
         try (var context = app.run("--server.port=0", "--spring.config.location=optional:classpath:/chat-test-empty.properties",
-                "--chat.model=qwen2.5-coder:7b", "--chat.require-auth=false", "--logging.level.root=WARN")) {
+                "--chat.require-auth=false", "--logging.level.root=WARN")) {
             int port = ((WebServerApplicationContext) context).getWebServer().getPort();
+            var http = java.net.http.HttpClient.newHttpClient();
+            for (var sample : List.of(
+                    Map.of("role", "Client", "message", "我想知道現在的 Gas 費用", "operation", "gas_estimate"),
+                    Map.of("role", "Admin", "message", "幫我看看 node-1 同步好了沒", "operation", "node_sync"))) {
+                var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://localhost:" + port + "/api/agent/route"))
+                        .timeout(java.time.Duration.ofSeconds(60)).header("Content-Type", "application/json")
+                        .POST(java.net.http.HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of(
+                                "role", sample.get("role"), "message", sample.get("message")))))
+                        .build();
+                var response = http.send(request, java.net.http.HttpResponse.BodyHandlers.ofString());
+                assertEquals(200, response.statusCode(), response.body());
+                var plan = json.readTree(response.body());
+                assertEquals(sample.get("operation"), plan.path("operation").asText(), response.body());
+                assertFalse(plan.path("executed").asBoolean(true), response.body());
+                if ("Admin".equals(sample.get("role")))
+                    assertEquals("node-1", plan.path("parameters").path("nodeId").asText(), response.body());
+            }
             var done = new CountDownLatch(1);
             List<String> events = new CopyOnWriteArrayList<>();
             var socket = java.net.http.HttpClient.newHttpClient().newWebSocketBuilder()

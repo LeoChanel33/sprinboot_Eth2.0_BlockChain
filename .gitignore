@@ -40,3 +40,6 @@ build/
 
 # Local database credentials
 /.local/
+
+# Local deployer private keys
+contract_key/

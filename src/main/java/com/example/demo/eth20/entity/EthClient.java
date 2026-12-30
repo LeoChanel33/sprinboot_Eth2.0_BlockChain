@@ -8,7 +8,7 @@ import java.time.LocalDate;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 @Entity
-@Table(name = "eth_client")
+@Table(name = "eth_client", uniqueConstraints = @UniqueConstraint(name = "uq_eth_client_mail", columnNames = "mail"))
 @Getter @Setter @NoArgsConstructor
 public class EthClient {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Integer id;
@@ -25,8 +25,9 @@ public class EthClient {
     @Column(name = "create_date")
     private LocalDate createDate;
 
-    @Column(name = "create_account")
-    private String createAccount;
+    @Convert(converter = EthClientCertificationConverter.class)
+    @Column(name = "certification", columnDefinition = "TINYINT")
+    private Boolean certification;
 
     @Column(name = "mail")
     private String mail;
@@ -43,7 +44,7 @@ public class EthClient {
     @Column(name = "main_company")
     private String mainCompany;
 
-    @Column(name = "main_account")
-    private String mainAccount;
+    @Column(name = "wallet_account")
+    private String walletAccount;
 
 }

@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS chat_memory_conversation (
     title VARCHAR(160) NOT NULL,
     category VARCHAR(32) NOT NULL DEFAULT 'general',
     primary_index VARCHAR(191) NOT NULL,
+    focus_json JSON NULL,
     created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     INDEX idx_chat_memory_owner (owner_key, updated_at, id),

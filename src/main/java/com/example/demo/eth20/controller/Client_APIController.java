@@ -1,5 +1,10 @@
 package com.example.demo.eth20.controller;
 
+import com.example.demo.common.CommonFunctions;
+import com.example.demo.common.response.ResponseCode;
+import com.example.demo.common.response.ResponseScenario;
+import org.springframework.beans.factory.annotation.Autowired;
+
 import com.example.demo.eth20.dto.*;
 import com.example.demo.eth20.entity.BlockchainNode;
 import org.springframework.http.HttpStatus;
@@ -22,15 +27,27 @@ import java.util.*;
 @RequestMapping("eth/client/api")
 @Tag(name = "ETH 使用者操作介面", description = "包含錢包管理、轉帳、合約交互與節點認證功能")
 public class Client_APIController {
+    @Autowired
+    private CommonFunctions commonFunctions;
+
 
     private final ClientApiService clientService;
 
     @Operation(summary = "註冊使用者，可同時建立外部平台帳號關聯")
     @PostMapping("/users/register")
     @ResponseStatus(HttpStatus.CREATED)
+    @ResponseScenario(ResponseCode.USER_REGISTERED)
     public UserView registerUser(
             @RequestBody Registration request) {
         return clientService.registerUser(request);
+    }
+
+    @Operation(summary = "註冊 eth_client 帳號，由 JPA 儲存並產生 hash_key，預設未認證")
+    @PostMapping("/accounts/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    @ResponseScenario(ResponseCode.USER_REGISTERED)
+    public ClientRegistrationResult registerAccount(@RequestBody ClientRegistrationRequest request) {
+        return clientService.registerAccount(request);
     }
 
     @GetMapping("/users/{userId}")
@@ -40,6 +57,7 @@ public class Client_APIController {
 
     @PostMapping("/nodes")
     @ResponseStatus(HttpStatus.CREATED)
+    @ResponseScenario(ResponseCode.NODE_REGISTERED)
     public BlockchainNode registerNode(
             @RequestBody NodeRegistration request) {
         return clientService.registerNode(request);
@@ -58,6 +76,7 @@ public class Client_APIController {
 
     @PostMapping("/users/{userId}/platforms")
     @ResponseStatus(HttpStatus.CREATED)
+    @ResponseScenario(ResponseCode.PLATFORM_LINKED)
     public PlatformView linkPlatform(@PathVariable Long userId,
             @RequestBody PlatformLink request) {
         return clientService.linkPlatform(userId, request);
@@ -80,6 +99,7 @@ public class Client_APIController {
 
     @Operation(summary = "1. 查詢錢包餘額", description = "輸入 ETH 錢包地址，從節點獲取即時餘額 (ETH)")
     @GetMapping("/balance/{address}")
+    @ResponseScenario(ResponseCode.BALANCE_QUERIED)
     public Map<String, Object> getBalance(
             @Parameter(description = "ETH 錢包地址 (0x...)", example = "0x742d35Cc6634C0532925a3b844Bc454e4438f44e") @PathVariable String address) {
         return clientService.getBalance(address);
@@ -87,6 +107,7 @@ public class Client_APIController {
 
     @Operation(summary = "2. 發起 ETH 轉帳", description = "處理私鑰簽章並發送 Raw Transaction 到區塊鏈")
     @PostMapping("/transfer")
+    @ResponseScenario(ResponseCode.TRANSACTION_SUBMITTED)
     public Map<String, String> transferEth(@RequestBody Map<String, String> request) {
         return clientService.transferEth(request);
     }
